@@ -1,7 +1,7 @@
 # Nhật Anh Music Gear & Service
 
 Web bán đàn + xưởng setup. Dựng theo `nhat-anh-web-ke-hoach-build.md`, giao diện
-dựng lại từ `design-handoff/` (12 màn HTML thật + `tokens.css`).
+dựng lại từ `frontend/design/` (12 màn HTML thật + `tokens.css`).
 
 **Đang ở Giai đoạn 1** — xem được đàn: trang chủ, danh sách có bộ lọc, trang chi
 tiết từng cây, và trang quản trị thêm/sửa đàn. Giỏ hàng, dịch vụ, ký gửi, khóa học
@@ -11,7 +11,7 @@ là các giai đoạn sau.
 
 ## Đưa lên mạng
 
-Xem [DEPLOY.md](DEPLOY.md) — Neon + Railway + Vercel, chừng một buổi.
+Xem [DEPLOY.md](DEPLOY.md) — Neon + Railway + Cloudflare, chừng một buổi.
 
 ## Chạy trên máy
 

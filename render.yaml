@@ -28,7 +28,7 @@ services:
         sync: false
       - key: ADMIN_NAME
         value: Nhật Anh
-      - key: CORS_ORIGINS             # domain Netlify that; nhieu domain thi cach nhau dau phay
+      - key: CORS_ORIGINS             # domain frontend; chuyen sang Cloudflare: them domain workers.dev, cach nhau dau phay
         value: https://nhatanhmusic.netlify.app
       - key: MEDIA_PUBLIC_BASE_URL    # doi sang domain R2 khi bat kho anh
         value: https://nhatanhmusic.netlify.app/media

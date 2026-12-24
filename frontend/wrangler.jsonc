@@ -1,0 +1,31 @@
+// Cau hinh Cloudflare Workers cho frontend. Huong dan: DEPLOY.md, buoc 3.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Ten nay phai trung voi ten Worker tren dashboard VA voi "service" ben duoi.
+  "name": "nhatanhmusic",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2024-12-30",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "nhatanhmusic" }
+  ],
+  // Cache cho cac trang co `revalidate`. Bucket RIENG, khong dung chung voi
+  // nhatanh-media (kho anh, mo cong khai).
+  "r2_buckets": [
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "nhatanh-next-cache" }
+  ],
+  // Hang doi lam moi trang theo thoi gian. Thieu no thi `revalidate = 30/60` khong chay.
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }
+  ],
+  "observability": { "enabled": true }
+}
