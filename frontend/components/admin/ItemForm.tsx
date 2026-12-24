@@ -140,7 +140,7 @@ export function ItemForm({ existing }: { existing?: ItemDetail }) {
         setError(err.message);
         if (err.fields) setFieldErrors(err.fields);
       } else {
-        setError('Không lưu được. Kiểm tra backend đã chạy chưa.');
+        setError('Không lưu được. Kiểm tra lại mạng rồi thử lại.');
       }
     } finally {
       setBusy(false);
@@ -347,7 +347,7 @@ export function ItemForm({ existing }: { existing?: ItemDetail }) {
               ))}
             </select>
             <span className="field-hint">
-              Backend chỉ cho đi theo luồng DRAFT → Đang bán → Đã giữ → Đã bán. Bước sai sẽ báo lỗi.
+              Chỉ đi được theo luồng DRAFT → Đang bán → Đã giữ → Đã bán. Bước sai sẽ báo lỗi.
             </span>
           </label>
 
@@ -396,7 +396,7 @@ export function ItemForm({ existing }: { existing?: ItemDetail }) {
             <p className="notice" style={{ marginTop: 8 }}>
               Chưa cấu hình kho ảnh Cloudflare R2 trên máy chủ, nên chưa tải ảnh lên được. Tạm thời
               trang sẽ hiện ô chờ ảnh. Người kỹ thuật cần điền R2_ACCOUNT_ID / R2_ACCESS_KEY /
-              R2_SECRET_KEY / R2_BUCKET rồi khởi động lại backend.
+              R2_SECRET_KEY / R2_BUCKET rồi khởi động lại web.
             </p>
           )}
         </div>

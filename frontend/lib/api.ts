@@ -1,11 +1,8 @@
 import type {
   BrandRow,
-  BrandView,
   CategoryRow,
-  CategoryView,
   ItemCard,
   ItemDetail,
-  ItemFilters,
   ModelOption,
   ModelView,
   PageResponse,
@@ -13,7 +10,8 @@ import type {
   TemplatePoint,
 } from './types';
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:8080/api/v1';
+/** Trình duyệt gọi API của chính web này (app/api/v1). Trang khách không dùng file này. */
+const API_BASE = '/api/v1';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -82,30 +80,6 @@ function qs(params: Record<string, unknown>): string {
   return s ? `?${s}` : '';
 }
 
-/** Trang khách render ở server; dữ liệu tươi lại mỗi 60 giây. */
-const publicCache: RequestInit = { next: { revalidate: 60 } } as RequestInit;
-
-export const catalogApi = {
-  items(params: Record<string, unknown>) {
-    return request<PageResponse<ItemCard>>(`/catalog/items${qs(params)}`, publicCache);
-  },
-  item(slug: string) {
-    return request<ItemDetail>(`/catalog/items/${encodeURIComponent(slug)}`, publicCache);
-  },
-  related(id: number, limit = 4) {
-    return request<ItemCard[]>(`/catalog/items/${id}/related${qs({ limit })}`, publicCache);
-  },
-  filters() {
-    return request<ItemFilters>('/catalog/filters', publicCache);
-  },
-  brands() {
-    return request<BrandView[]>('/catalog/brands', publicCache);
-  },
-  categories() {
-    return request<CategoryView[]>('/catalog/categories', publicCache);
-  },
-};
-
 export const authApi = {
   changePassword(token: string, currentPassword: string, newPassword: string) {
     return request<{ email: string; fullName: string; role: string }>('/auth/change-password', {
@@ -159,7 +133,7 @@ export const adminApi = {
 
   // ---- Phiếu kiểm tra 32 điểm ----
   inspectionTemplate(token: string) {
-    return request<TemplatePoint[]>('/admin/inspection-template', { token, next: { revalidate: 3600 } } as FetchOptions);
+    return request<TemplatePoint[]>('/admin/inspection-template', { token });
   },
   saveInspection(token: string, itemId: number, body: unknown) {
     return request<ItemDetail>(`/admin/items/${itemId}/inspection`, {
@@ -221,7 +195,13 @@ export const adminApi = {
     itemId: number,
     body: { kind: string; index: number; variant: 'display' | 'thumb' | 'original'; contentType?: string; extension?: string },
   ) {
-    return request<{ uploadUrl: string; key: string; publicUrl: string; expiresInSeconds: number }>(
+    return request<{
+      uploadUrl: string;
+      headers: Record<string, string>;
+      key: string;
+      publicUrl: string;
+      expiresInSeconds: number;
+    }>(
       `/admin/items/${itemId}/photos/presign`,
       { token, method: 'POST', body: JSON.stringify(body) },
     );
@@ -245,16 +225,3 @@ export const adminApi = {
     });
   },
 };
-
-/** Backend chết hoặc chưa chạy — trang khách phải hiện được trạng thái lỗi, không vỡ. */
-export async function safe<T>(promise: Promise<T>): Promise<{ data: T | null; error: string | null }> {
-  try {
-    return { data: await promise, error: null };
-  } catch (err) {
-    const message =
-      err instanceof ApiRequestError
-        ? err.message
-        : 'Chưa kết nối được máy chủ. Máy chủ có thể đang khởi động lại sau thời gian không dùng — chờ khoảng một phút rồi thử lại.';
-    return { data: null, error: message };
-  }
-}

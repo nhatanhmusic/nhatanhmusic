@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
 import { RichBlock } from '@/lib/richtext';
-import { getSettings, type PlaceholderPage } from '@/lib/settings';
+import { getSettings } from '@/lib/server/public';
+import type { PlaceholderPage } from '@/lib/settings';
+import { zaloUrl } from '@/lib/zalo';
+import { ZaloButton } from './ZaloButton';
 
 /**
- * Trang giữ chỗ cho những mục chưa xây (Giai đoạn 2–5 của kế hoạch).
- * Thà nói thẳng "chưa có, gọi số này" còn hơn để khách rơi vào 404.
+ * Trang giới thiệu ngắn cho dịch vụ, khóa học, chính sách… Mọi việc đặt lịch,
+ * đăng ký đều chốt qua Zalo nên trang chỉ cần nội dung và một nút nhắn tin.
  * Nội dung lấy theo slug từ khối "Các trang tạm" trong /admin/noi-dung.
  */
 export async function ComingSoon({ slug }: { slug: string }) {
@@ -15,6 +18,7 @@ export async function ComingSoon({ slug }: { slug: string }) {
   const eyebrow = page?.eyebrow ?? '';
   const title = page?.title ?? 'Trang đang được xây';
   const body = page?.body ?? '';
+  const zalo = zaloUrl(shop);
 
   return (
     <>
@@ -41,6 +45,16 @@ export async function ComingSoon({ slug }: { slug: string }) {
               {shop.hours} · {shop.address}
             </span>
           </div>
+          {zalo && (
+            <ZaloButton
+              href={zalo}
+              message={`Chào shop, mình muốn hỏi về: ${eyebrow || title}.`}
+              className="btn"
+              style={{ alignSelf: 'flex-start' }}
+            >
+              Nhắn Zalo cho shop
+            </ZaloButton>
+          )}
           <Link href="/dan" className="btn btn-alt" style={{ alignSelf: 'flex-start' }}>
             ← {pages.backLabel ?? 'Xem đàn đang có'}
           </Link>

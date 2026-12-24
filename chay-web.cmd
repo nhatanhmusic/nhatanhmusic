@@ -8,7 +8,6 @@ if not exist "node_modules" (
   call npm install || exit /b 1
 )
 
-if not exist ".env.local" copy ".env.local.example" ".env.local" >nul
-
+rem Tu bat database o may, nap dan mau roi mo web.
 echo === Web chay o http://localhost:3000 ===
 call npm run dev

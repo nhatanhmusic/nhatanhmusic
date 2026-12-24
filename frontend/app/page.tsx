@@ -8,26 +8,24 @@ import {
   TrustStrip,
   UtilityBar,
 } from '@/components/ui/SiteChrome';
-import { catalogApi, safe } from '@/lib/api';
 import { formatVnd } from '@/lib/format';
 import { RichBlock, RichText, fill } from '@/lib/richtext';
-import { getSettings } from '@/lib/settings';
+import { getFilters, getItems, getSettings } from '@/lib/server/public';
 import { GRADE_LABEL, GRADE_ORDER } from '@/lib/types';
 
-// Nội dung lấy từ /settings (sửa ở /admin/noi-dung), đàn lấy từ /catalog/items.
+// Nội dung sửa ở /admin/noi-dung, đàn sửa ở /admin/dan.
 export const revalidate = 30;
 
 export default async function HomePage() {
-  const [{ data: newest, error }, { data: filters }, settings] = await Promise.all([
-    safe(catalogApi.items({ size: 4, sort: 'newest' })),
-    safe(catalogApi.filters()),
+  const [newest, { brands }, settings] = await Promise.all([
+    getItems({ size: 4, sort: 'newest' }),
+    getFilters(),
     getSettings(),
   ]);
 
   const hero = settings.home_hero;
   const sec = settings.home_sections;
-  const totalItems = newest?.totalElements ?? 0;
-  const brands = filters?.brands ?? [];
+  const latest = newest.content[0];
 
   return (
     <>
@@ -119,12 +117,8 @@ export default async function HomePage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={newest?.content[0]?.mainPhotoUrl ?? '/media/hero/main-1.webp'}
-                alt={
-                  newest?.content[0]
-                    ? `${newest.content[0].title} — ảnh chụp tại shop`
-                    : 'Ảnh thật một cây đàn đang bán tại shop'
-                }
+                src={latest?.mainPhotoUrl ?? '/media/hero/main-1.webp'}
+                alt={latest ? `${latest.title} — ảnh chụp tại shop` : 'Ảnh thật một cây đàn đang bán tại shop'}
               />
             </div>
             {hero.photoBadge && (
@@ -205,19 +199,14 @@ export default async function HomePage() {
           eyebrow={sec.newest.eyebrow}
           title={sec.newest.title}
           href="/dan"
-          linkLabel={fill(sec.newest.linkLabel ?? '', { count: totalItems })}
+          linkLabel={fill(sec.newest.linkLabel ?? '', { count: newest.totalElements })}
         />
-        {error ? (
-          <div className="notice">Không tải được danh sách đàn: {error}</div>
-        ) : newest && newest.content.length > 0 ? (
+        {newest.content.length > 0 ? (
           <ItemGrid items={newest.content} columns={4} />
         ) : (
           <div className="empty">
             <b>{sec.newest.emptyTitle}</b>
             <span style={{ color: 'var(--color-muted)' }}>{sec.newest.emptyBody}</span>
-            <Link href="/admin" className="btn btn-alt btn-sm">
-              Mở trang quản trị
-            </Link>
           </div>
         )}
       </section>

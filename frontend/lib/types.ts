@@ -1,5 +1,4 @@
-// Kiểu dữ liệu khớp với DTO của Spring Boot.
-// Khi backend chạy, sinh lại bản chính xác bằng: npm run gen:api (mục 8).
+// Kiểu dữ liệu dùng chung cho phần đọc database (lib/server) và giao diện.
 
 export type ConditionGrade = 'NEW' | 'MINT' | 'EXCELLENT' | 'VERY_GOOD' | 'GOOD' | 'FAIR';
 export type ItemStatus = 'DRAFT' | 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'RETURNED';

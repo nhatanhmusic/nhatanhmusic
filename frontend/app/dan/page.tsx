@@ -5,9 +5,9 @@ import { ItemCard } from '@/components/catalog/ItemCard';
 import { ActiveFilterChips, FilterSidebar, SortControl } from '@/components/catalog/FilterSidebar';
 import { Pagination } from '@/components/ui/Pagination';
 import { SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
-import { catalogApi, safe } from '@/lib/api';
 import { RichText } from '@/lib/richtext';
-import { getSettings } from '@/lib/settings';
+import { getFilters, getItems, getSettings } from '@/lib/server/public';
+import { GRADE_ORDER } from '@/lib/types';
 
 export const metadata: Metadata = {
   title: 'Đàn & gear đang có sẵn',
@@ -28,37 +28,44 @@ function many(value: string | string[] | undefined): string[] {
   return Array.isArray(value) ? value : [value];
 }
 
+/** Số trên URL do khách gõ được, sai thì bỏ qua chứ không báo lỗi. */
+function int(value: string | string[] | undefined): number | undefined {
+  const n = Number(one(value) || NaN);
+  return Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+}
+
 export default async function ItemListPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
-  const page = Number(one(sp.page) ?? 0) || 0;
+  const page = int(sp.page) ?? 0;
+  const wantedGrades = many(sp.grade);
 
   const query = {
     category: one(sp.category),
     brand: many(sp.brand),
-    grade: many(sp.grade),
-    priceMin: one(sp.priceMin),
-    priceMax: one(sp.priceMax),
-    weightMax: one(sp.weightMax),
+    grade: GRADE_ORDER.filter((g) => wantedGrades.includes(g)),
+    priceMin: int(sp.priceMin),
+    priceMax: int(sp.priceMax),
+    weightMax: int(sp.weightMax),
     q: one(sp.q),
     sort: one(sp.sort) ?? 'newest',
     page,
     size: PAGE_SIZE,
   };
 
-  const [{ data: result, error }, { data: facets }, settings] = await Promise.all([
-    safe(catalogApi.items(query)),
-    safe(catalogApi.filters()),
+  const [result, facets, settings] = await Promise.all([
+    getItems(query),
+    getFilters(),
     getSettings(),
   ]);
   const text = settings.catalog_page;
 
-  const items = result?.content ?? [];
-  const total = result?.totalElements ?? 0;
-  const categoryName = facets?.categories.find((c) => c.value === query.category)?.label;
+  const items = result.content;
+  const total = result.totalElements;
+  const categoryName = facets.categories.find((c) => c.value === query.category)?.label;
   const heading = categoryName ?? text.title;
   const firstIndex = total === 0 ? 0 : page * PAGE_SIZE + 1;
   const lastIndex = Math.min((page + 1) * PAGE_SIZE, total);
@@ -110,23 +117,15 @@ export default async function ItemListPage({
           alignItems: 'start',
         }}
       >
-        {facets ? (
-          <Suspense fallback={<div className="card skeleton" style={{ height: 620 }} />}>
-            <FilterSidebar facets={facets} />
-          </Suspense>
-        ) : (
-          <div className="card" style={{ padding: 20 }}>
-            <p className="field-hint">Chưa tải được bộ lọc.</p>
-          </div>
-        )}
+        <Suspense fallback={<div className="card skeleton" style={{ height: 620 }} />}>
+          <FilterSidebar facets={facets} />
+        </Suspense>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            {facets && (
-              <Suspense fallback={null}>
-                <ActiveFilterChips facets={facets} />
-              </Suspense>
-            )}
+            <Suspense fallback={null}>
+              <ActiveFilterChips facets={facets} />
+            </Suspense>
             <div style={{ flexGrow: 1 }} />
             <span style={{ fontSize: 13.5, color: 'var(--color-muted)' }}>
               {total === 0 ? 'Không có cây nào' : `${firstIndex}–${lastIndex} trong ${total} cây`}
@@ -136,13 +135,7 @@ export default async function ItemListPage({
             </Suspense>
           </div>
 
-          {error ? (
-            <div className="notice">
-              <b>Không tải được danh sách.</b>
-              <br />
-              {error}
-            </div>
-          ) : items.length === 0 ? (
+          {items.length === 0 ? (
             <div className="empty">
               <b>{text.emptyTitle}</b>
               <span style={{ color: 'var(--color-muted)' }}>
@@ -162,7 +155,7 @@ export default async function ItemListPage({
 
           <Pagination
             page={page}
-            totalPages={result?.totalPages ?? 0}
+            totalPages={result.totalPages}
             basePath="/dan"
             params={sp}
           />

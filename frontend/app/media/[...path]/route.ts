@@ -3,7 +3,7 @@ import { PHOTO_KIND_LABEL, type PhotoKind } from '@/lib/types';
 /**
  * Ô CHỜ ẢNH khi chạy local.
  *
- * Backend lưu `r2_key` (ví dụ items/1/main-1.webp) và ghép với
+ * Database lưu `r2_key` (ví dụ items/1/main-1.webp) và ghép với
  * MEDIA_PUBLIC_BASE_URL để ra URL. Khi chưa có Cloudflare R2, base trỏ về đây và
  * route này vẽ đúng hoa văn `.photo-placeholder` của bản thiết kế.
  *

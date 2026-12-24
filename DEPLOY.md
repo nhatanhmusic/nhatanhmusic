@@ -1,200 +1,151 @@
 # Đưa web lên mạng
 
-Mục tiêu của lần deploy này: **chủ shop vào được `/admin` từ điện thoại hay máy
-tính bất kỳ** để nhập ảnh, giá, thông tin thật — không cần cài gì trên máy.
-
-Chưa phải bản bán hàng chính thức. Khi có đủ ảnh thật và thông tin thật thì
-cũng chính bản này, không phải deploy lại.
-
-Ba dịch vụ, tổng **5 $/tháng** (hoặc **0 $** nếu backend chạy Render Free và chấp nhận
-ngủ sau 15 phút — xem "Bước 2 thay thế"):
+Web là **một ứng dụng Next.js duy nhất** chạy trên Cloudflare Workers: trang khách,
+trang quản trị và API nằm chung. Chỉ có database ở nơi khác.
 
 | Phần | Dịch vụ | Tiền |
 |---|---|---|
-| Database | **Neon** | Free (0,5 GB — kho 128 cây dùng chừng 5 MB) |
-| Backend Spring Boot | **Railway** | ~5 $/tháng — gói free ngủ sau 15 phút, ông chủ mở admin sẽ chờ gần một phút |
-| Frontend Next.js | **Cloudflare Workers** | Free 100.000 request/ngày, 10 ms CPU mỗi request. Vượt CPU thì Workers Paid 5 $/tháng |
-| Ảnh | **Cloudflare R2** | Free 10 GB. Làm sau, ở bước 5 |
+| Web + quản trị + API | **Cloudflare Workers** | Free: 100.000 request/ngày, 10 ms CPU mỗi request. Nhiều khả năng cần Workers Paid 5 $/tháng, xem "Giới hạn gói Free" |
+| Ảnh | **Cloudflare R2** | Free 10 GB |
+| Database | **Neon** | Free 0,5 GB (kho 128 cây dùng chừng 5 MB) |
 
-Đẩy code lên GitHub trước (repo private), cả ba dịch vụ đều deploy từ GitHub.
+Địa chỉ web là `nhatanhmusic.<tài-khoản>.workers.dev`, miễn phí. Có tên miền riêng thì
+gắn vào sau, không phải làm lại gì.
 
 ---
 
-## Bước 1 — Neon: tạo database
+## Bước 1 — Neon: lấy chuỗi kết nối
 
-1. neon.tech → New project → tên `nhatanh`, region **Singapore** (ap-southeast-1)
-2. Dashboard → **Connection string** → chọn **JDBC** → copy. Có dạng:
+Đã có database từ bản cũ thì **dùng tiếp đúng database đó**: đàn, nội dung, tài khoản
+và mật khẩu quản trị giữ nguyên.
+
+1. console.neon.tech → project `nhatanh` → **Connect** → chọn dạng **Connection string**
+   (không phải JDBC). Có dạng:
    ```
-   jdbc:postgresql://ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://<user>:<mật-khẩu>@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
    ```
-3. Ghi lại: `DB_URL` (chuỗi trên), `DB_USER`, `DB_PASSWORD` (Neon hiện ở cùng chỗ)
+2. Đây là `DATABASE_URL`. Coi nó như mật khẩu: chỉ dán vào Cloudflare, không gửi qua chat,
+   không ghi vào file trong repo.
 
-Không cần tạo bảng — Flyway tự chạy 7 migration khi backend khởi động lần đầu.
-**Kho đàn lên production là trống** (đàn mẫu chỉ nạp ở máy lập trình viên); nội dung
-chủ shop đã nhập ở local (hotline, địa chỉ, đoạn giới thiệu) có sẵn nhờ V7.
+Chưa có database thì New project → tên `nhatanh`, region **Singapore**. Không cần tạo
+bảng, bước 3 tự làm. Kho đàn trên mạng khởi đầu là trống.
 
-## Bước 2 — Railway: chạy backend
+## Bước 2 — Cloudflare R2: tạo hai kho
 
-1. railway.app → New project → **Deploy from GitHub repo** → chọn repo
-2. Settings → **Root directory**: `backend`. Railway thấy `Dockerfile` là tự build
-3. **Variables** → dán từng dòng trong `backend/.env.server.example`, điền giá trị thật:
+dash.cloudflare.com → **R2** → bật R2. Cloudflare đòi thẻ, trong hạn mức free thì không
+trừ tiền.
 
-   ```
-   DB_URL, DB_USER, DB_PASSWORD      ← từ bước 1
-   JWT_SECRET                         ← chuỗi ngẫu nhiên ≥ 32 ký tự (xem dưới)
-   ADMIN_EMAIL                        ← email chủ shop
-   ADMIN_PASSWORD                     ← mật khẩu tạm, ông ấy sẽ tự đổi trong admin
-   ADMIN_NAME                         ← tên hiện ở góc trang quản trị
-   CORS_ORIGINS                       ← điền sau bước 3
-   MEDIA_PUBLIC_BASE_URL              ← điền sau bước 3
-   ```
+**Kho 1: `nhatanh-next-cache`**, chỗ nhớ tạm các trang. Tạo xong để nguyên, **không** mở
+công khai.
 
-   Sinh `JWT_SECRET` bằng PowerShell:
-   ```powershell
-   -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 48 | % {[char]$_})
-   ```
+**Kho 2: `nhatanh-media`**, kho ảnh đàn (location **APAC**):
 
-4. Settings → **Deploy → Healthcheck path**: `/actuator/health`
-5. Settings → **Networking → Generate domain**. Được dạng
-   `nhatanh-backend-production.up.railway.app`. Ghi lại.
-6. Deploy xong, mở `https://<domain-railway>/api/v1/catalog/filters` — thấy JSON là sống.
-
-Backend **từ chối khởi động** nếu thiếu `JWT_SECRET`, `ADMIN_PASSWORD`, `DB_URL`… —
-đó là chủ ý, để không bao giờ chạy trên mạng với mật khẩu mặc định `admin123`.
-Lỗi sẽ ghi rõ tên biến còn thiếu trong log Railway.
-
-### Bước 2 (thay thế) — Render Free: chạy backend 0 đồng, chấp nhận ngủ
-
-Chỉ để chủ shop nhập liệu, chưa cần luôn-chạy thì dùng Render thay Railway — **không mất
-tiền, không cần thẻ**. Backend ngủ sau 15 phút không ai dùng; lần đầu mở trong ngày chờ
-~1 phút. Database **vẫn ở Neon** (bước 1) — không dùng Postgres của Render vì nó tự xóa
-sau 30 ngày.
-
-1. render.com → New → **Blueprint** → connect GitHub → chọn repo. Render đọc
-   `render.yaml` ở gốc repo: Docker, gói Free, Singapore, health check — tự điền hết
-2. Render chỉ hỏi 5 ô: `DB_URL`, `DB_USER`, `DB_PASSWORD` (từ Neon), `ADMIN_EMAIL`,
-   `ADMIN_PASSWORD`. `JWT_SECRET` Render tự sinh
-3. Apply. Domain dạng `nhatanh-backend.onrender.com` — dùng ở bước 3 thay domain Railway
-
-Muốn hết ngủ về sau: tạo service trên Railway với cùng biến môi trường, trỏ cùng
-`DB_URL` → dữ liệu giữ nguyên, chỉ đổi `NEXT_PUBLIC_API_BASE` bên Cloudflare rồi build lại.
-
-## Bước 3 — Cloudflare Workers: chạy frontend
-
-Next.js chạy trên Workers qua bộ chuyển OpenNext. Cấu hình nằm sẵn trong
-`frontend/wrangler.jsonc` và `frontend/open-next.config.ts`.
-
-1. dash.cloudflare.com → **R2** → bật R2 (Cloudflare đòi thẻ, trong hạn mức free thì
-   không trừ tiền) → Create bucket tên đúng `nhatanh-next-cache`. **Không** mở public.
-   Đây là chỗ nhớ tạm các trang, khác với kho ảnh ở bước 5
-2. **Workers & Pages** → Create → **Import a repository** → GitHub → chọn repo
-3. Điền:
-   ```
-   Tên Worker       nhatanhmusic          ← phải trùng "name" trong wrangler.jsonc
-   Root directory   frontend
-   Build command    npm run cf:build
-   Deploy command   npm run cf:deploy
-   ```
-4. **Build variables** (Settings → Build → Variables and secrets). Phải là biến lúc
-   **build**, không phải biến runtime — `NEXT_PUBLIC_*` được ghi cứng vào code khi build:
-   ```
-   NEXT_PUBLIC_API_BASE   = https://<domain-backend>/api/v1
-   NEXT_PUBLIC_SITE_URL   = https://<domain-cloudflare>  (điền sau khi có, rồi build lại)
-   NEXT_PUBLIC_NOINDEX    = true    ← chặn Google index khi chưa có ảnh thật; xóa biến này lúc mở bán
-   ```
-5. Deploy. Được domain dạng `nhatanhmusic.<tài-khoản>.workers.dev`
-6. **Quay lại Railway/Render**, sửa hai biến rồi Redeploy:
-   ```
-   CORS_ORIGINS           = https://nhatanhmusic.<tài-khoản>.workers.dev
-   MEDIA_PUBLIC_BASE_URL  = https://nhatanhmusic.<tài-khoản>.workers.dev/media
-   ```
-   Thiếu `CORS_ORIGINS` thì trang khách vẫn hiện nhưng `/admin` không đăng nhập được.
-   (`/media` là route vẽ ô chờ ảnh — dùng tạm tới khi có R2 ở bước 5)
-
-**Đừng deploy từ máy lập trình viên:** `next build` ở máy đọc `.env.local`, web lên
-mạng sẽ gọi về `localhost:8080`. Để Cloudflare tự build từ GitHub.
-
-**Giới hạn gói Free:** 100.000 request/ngày và 10 ms CPU mỗi request. Trang dựng ở
-server có thể vượt 10 ms — thấy lỗi **1102** thì nâng Workers Paid (5 $/tháng).
-
-### Chuyển từ Netlify sang — web không bị ngắt
-
-Netlify vẫn chạy song song, `netlify.toml` giữ lại tới khi chuyển xong:
-
-1. Làm bước 3 ở trên. Trong lúc chạy song song, `CORS_ORIGINS` để **cả hai** domain,
-   cách nhau dấu phẩy:
-   `https://nhatanhmusic.netlify.app,https://nhatanhmusic.<tài-khoản>.workers.dev`
-2. Dùng Render thì sửa luôn hai biến này trong `render.yaml` — chúng ghi giá trị cứng,
-   chỉ sửa trên dashboard thì lần sync Blueprint sau sẽ bị ghi đè
-3. Thử mục "Kiểm tra sau khi lên" trên domain Cloudflare
-4. Ổn rồi mới tắt site Netlify, xóa `netlify.toml`, và bỏ domain Netlify khỏi `CORS_ORIGINS`
-
-## Bước 4 — Bàn giao cho chủ shop
-
-Gửi ba thứ:
-
-- Link: `https://<domain-cloudflare>/admin`
-- Email và mật khẩu tạm (`ADMIN_EMAIL` / `ADMIN_PASSWORD` ở bước 2)
-- Dặn: vào **Tài khoản & mật khẩu** đổi mật khẩu ngay lần đầu, rồi vào
-  **Nội dung web** điền hotline, địa chỉ, giờ mở cửa
-
-Sau đó ông ấy tự làm được mọi thứ ở mục "Sửa nội dung ở đâu" trong README.
-
-## Bước 5 — Cloudflare R2: kho ảnh (làm khi bắt đầu chụp ảnh thật)
-
-Không có bước này thì nút **Chọn ảnh** trong admin bị ẩn và trang hiện ô chờ ảnh.
-
-1. Cloudflare → R2 → Create bucket `nhatanh-media`, location **APAC**
-2. Bucket → Settings → **Public access** → Allow (hoặc gắn custom domain
-   `anh.tenmien.vn`). Ghi lại URL công khai
-3. Bucket → Settings → **CORS policy**:
+1. Settings → **Public access** → bật. Ghi lại URL dạng `https://pub-xxxx.r2.dev`
+2. Settings → **CORS policy** (thay domain sau khi có ở bước 3):
    ```json
    [{
-     "AllowedOrigins": ["https://<domain-cloudflare>"],
+     "AllowedOrigins": ["https://nhatanhmusic.<tài-khoản>.workers.dev"],
      "AllowedMethods": ["PUT", "GET"],
      "AllowedHeaders": ["Content-Type", "Cache-Control"],
      "MaxAgeSeconds": 3600
    }]
    ```
-   Thiếu bước này thì trình duyệt không PUT được — nút Chọn ảnh sẽ báo "R2 từ chối".
-4. R2 → **Manage R2 API Tokens** → Create token, quyền *Object Read & Write*, giới hạn
-   vào bucket này. Ghi lại Access Key ID và Secret
-5. Railway → Variables:
-   ```
-   R2_ACCOUNT_ID          = (Cloudflare dashboard, góc phải)
-   R2_ACCESS_KEY          = …
-   R2_SECRET_KEY          = …
-   R2_BUCKET              = nhatanh-media
-   MEDIA_PUBLIC_BASE_URL  = https://pub-xxxx.r2.dev   ← URL công khai ở mục 2
-   ```
-   Redeploy. Nút **Chọn ảnh** xuất hiện trong form sửa cây đàn.
+   Thiếu bước này thì nút Chọn ảnh báo "R2 từ chối"
+3. R2 → **Manage R2 API Tokens** → Create token, quyền *Object Read & Write*, giới hạn vào
+   bucket này. Ghi lại Access Key ID và Secret
 
-Ảnh đi thẳng từ trình duyệt lên R2, không qua Spring Boot, không qua Worker. Mỗi lần
-chọn một file, trình duyệt tự đẩy ba bản: hiển thị 1600px, thu nhỏ 600px, và bản gốc.
+Chưa làm kho 2 thì web vẫn chạy: nút **Chọn ảnh** bị ẩn, trang hiện ô chờ ảnh.
+
+## Bước 3 — Cloudflare Workers: chạy web
+
+1. **Workers & Pages** → Create → **Import a repository** → GitHub → chọn repo
+2. Điền:
+   ```
+   Tên Worker       nhatanhmusic          ← phải trùng "name" trong wrangler.jsonc
+   Nhánh            gop-mot-cuc           ← chạy thử; ổn rồi mới gộp vào main và đổi lại
+   Root directory   frontend
+   Build command    npm run db:migrate && npm run cf:build
+   Deploy command   npm run cf:deploy
+   ```
+3. **Biến lúc build** (Settings → Build → Variables and secrets):
+
+   | Biến | Giá trị |
+   |---|---|
+   | `DATABASE_URL` | chuỗi ở bước 1, chọn kiểu **Secret** |
+   | `NEXT_PUBLIC_SITE_URL` | `https://nhatanhmusic.<tài-khoản>.workers.dev` (link này nằm trong tin nhắn Zalo khách gửi) |
+   | `NEXT_PUBLIC_NOINDEX` | `true`: chặn Google khi chưa có ảnh thật, xóa lúc mở bán |
+   | `MEDIA_PUBLIC_BASE_URL` | URL công khai của `nhatanh-media` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | **chỉ khi database mới tinh**: tạo tài khoản quản trị đầu tiên |
+
+4. **Biến lúc chạy** (Settings → Variables and Secrets), tất cả chọn kiểu **Secret** để
+   lần deploy sau không bị xóa:
+
+   | Biến | Giá trị |
+   |---|---|
+   | `DATABASE_URL` | như trên |
+   | `JWT_SECRET` | chuỗi ngẫu nhiên từ 32 ký tự |
+   | `MEDIA_PUBLIC_BASE_URL` | như trên |
+   | `R2_ACCOUNT_ID` | Cloudflare dashboard, góc phải trang R2 |
+   | `R2_ACCESS_KEY`, `R2_SECRET_KEY` | token ở bước 2 |
+   | `R2_BUCKET` | `nhatanh-media` |
+
+   Sinh `JWT_SECRET` bằng PowerShell:
+   ```powershell
+   -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 48 | % {[char]$_})
+   ```
+5. Deploy. Bước build tự cập nhật bảng trong database rồi mới dựng web. Không đọc được
+   database thì build **dừng lại**, bản đang chạy giữ nguyên.
+
+**Đừng deploy từ máy lập trình viên:** `next build` ở máy đọc `.env.local`. Để Cloudflare
+tự build từ GitHub.
+
+## Bước 4 — Kiểm tra
+
+- [ ] Trang chủ hiện đúng hotline, không có chữ trong `[ngoặc vuông]`
+- [ ] `/dan` lọc và tìm được
+- [ ] Mở một cây đàn, bấm **Nhắn Zalo hỏi cây này**: Zalo mở đúng shop, dán ra đúng tên
+      cây, SKU và link
+- [ ] `/admin` đăng nhập được, sửa giá một cây, sau khoảng một phút trang khách đổi theo
+- [ ] Tải thử một ảnh trong `/admin/dan`
+
+## Bước 5 — Tắt bản cũ
+
+Bản cũ (Netlify + Render) dùng chung database nên hai bản chạy song song được. Bản mới
+chạy ổn rồi thì:
+
+1. Xóa site trên Netlify và service trên Render
+2. Xóa khỏi repo: `backend/`, `render.yaml`, `netlify.toml`, `docker-compose.yml`,
+   `chay-backend.cmd`, `build-lai-backend.cmd`
+
+Cần quay lại thì bật bản cũ lên là dùng được ngay, không phải đổi gì trong database.
 
 ---
 
-## Kiểm tra sau khi lên
+## Giới hạn gói Free
 
-```
-https://<cloudflare>/                          trang chủ hiện 12 cây mẫu
-https://<cloudflare>/dan?category=guitar-dien  bộ lọc chạy
-https://<cloudflare>/admin                     đăng nhập được, sửa được một cây
-https://<railway>/swagger-ui.html             tài liệu API
-```
+Gói Free cho 10 ms CPU mỗi request. Kiểm mật khẩu lúc **đăng nhập quản trị** tốn chừng
+60 ms (cố ý chậm để chống dò mật khẩu), nên đăng nhập có thể báo lỗi **1102**. Gặp lỗi đó
+thì nâng Workers Paid 5 $/tháng. Trang khách phần lớn lấy từ cache nên nhẹ hơn nhiều.
+
+## Bàn giao cho chủ shop
+
+- Link `https://<domain>/admin`, email và mật khẩu
+- Vào **Tài khoản & mật khẩu** đổi mật khẩu
+- Vào **Nội dung web** kiểm tra hotline, địa chỉ, và ô **Số Zalo nhận tin nhắn** (để trống
+  thì dùng số hotline)
 
 ## Khi sửa code về sau
 
-Push lên GitHub là cả Railway lẫn Cloudflare tự build và deploy lại. Migration mới
-(`V7__…sql`) tự chạy lúc backend khởi động. **Không bao giờ sửa file migration
-đã chạy** — Flyway sẽ báo checksum lệch và từ chối khởi động; viết file mới.
+Push lên `main` là Cloudflare tự build và deploy. Muốn đổi cấu trúc database thì thêm file
+`frontend/db/migration/V9__ten_ngan.sql`. **Không bao giờ sửa file migration đã chạy**:
+build sẽ báo lỗi và dừng.
 
 ## Trước khi mở bán thật
 
-- [ ] Ảnh thật cho từng cây (bước 5 xong)
-- [ ] Xóa biến build `NEXT_PUBLIC_NOINDEX` trên Cloudflare rồi build lại, để Google bắt đầu index
-- [ ] Hotline, địa chỉ, ĐKKD điền thật trong Nội dung web
-- [ ] Tắt tài khoản `khach@nhatanh.vn` — profile `server` đã tắt sẵn
-- [ ] Tên miền riêng, gắn vào cả Cloudflare lẫn Railway
-- [ ] Backup: Neon free chỉ khôi phục 6 giờ — đặt lịch `pg_dump` hằng tuần lên R2 theo mục 13 kế hoạch
-- [ ] Xem CPU và số request trong Workers → Metrics trước khi chạy quảng cáo; sát hạn mức Free thì lên Workers Paid 5 $
+- [ ] Ảnh thật cho từng cây
+- [ ] Xóa biến build `NEXT_PUBLIC_NOINDEX` rồi build lại
+- [ ] Hotline, Zalo, địa chỉ, ĐKKD điền thật trong Nội dung web
+- [ ] Tên miền riêng: thêm vào Worker (Settings → Domains & Routes), đổi
+      `NEXT_PUBLIC_SITE_URL` và CORS của `nhatanh-media`
+- [ ] Backup: Neon free chỉ khôi phục 6 giờ, đặt lịch `pg_dump` hằng tuần
+- [ ] Xem CPU và số request trong Workers → Metrics trước khi chạy quảng cáo

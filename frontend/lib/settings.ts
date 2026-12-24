@@ -1,17 +1,19 @@
-import { API_BASE } from './api';
 import { fill } from './richtext';
 import type { ConditionGrade } from './types';
 
 /**
  * Nội dung tĩnh của web, lấy từ bảng `site_settings` (sửa ở /admin/noi-dung).
+ * File này chỉ có kiểu và hàm thuần; phần đọc database ở lib/server/public.ts.
  *
  * Giá trị mặc định ở đây cố tình để tối thiểu: chỉ đủ cho trang không vỡ khi
- * backend chết. Không chép lại toàn bộ nội dung, vì hai bản nội dung song song
+ * thiếu một khối. Không chép lại toàn bộ nội dung, vì hai bản nội dung song song
  * thì sớm muộn cũng lệch nhau, và lúc đó không ai biết bản nào đúng.
  */
 
 export interface ShopContact {
   phone: string;
+  /** Để trống thì dùng luôn số hotline. */
+  zalo?: string;
   address: string;
   hours: string;
   city: string;
@@ -245,19 +247,9 @@ const FALLBACK: SiteSettings = {
   placeholder_pages: {} as PlaceholderPages,
 };
 
-/**
- * Một lần gọi lấy hết mọi khối. Sửa ở trang quản trị thì chậm nhất 30 giây sau
- * trang khách đổi theo.
- */
-export async function getSettings(): Promise<SiteSettings> {
-  try {
-    const res = await fetch(`${API_BASE}/settings`, { next: { revalidate: 30 } });
-    if (!res.ok) return FALLBACK;
-    const data = (await res.json()) as Partial<SiteSettings>;
-    return { ...FALLBACK, ...data };
-  } catch {
-    return FALLBACK;
-  }
+/** Khối nào chưa có trong database thì dùng giá trị mặc định ở trên. */
+export function mergeSettings(stored: Record<string, unknown>): SiteSettings {
+  return { ...FALLBACK, ...(stored as Partial<SiteSettings>) };
 }
 
 /** Biến từ Thông tin shop, dùng chung cho mọi câu có {city} {phone}… */

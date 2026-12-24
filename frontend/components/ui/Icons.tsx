@@ -35,32 +35,6 @@ export function IconSearch({ size = 17, color = 'var(--color-muted)' }: IconProp
   );
 }
 
-export function IconHeart({ size = 19, color = 'var(--color-green)' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <path d="M12 19.5C6.5 15.6 4 12.9 4 9.9A3.9 3.9 0 0112 7.6a3.9 3.9 0 018 2.3c0 3-2.5 5.7-8 9.6z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-export function IconUser({ size = 19, color = 'var(--color-green)' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <circle cx="12" cy="8" r="3.6" />
-      <path d="M4.5 20c.6-4 3.7-6 7.5-6s6.9 2 7.5 6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function IconCart({ size = 19, color = 'var(--color-green)' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <path d="M4 7h15l-1.4 9.5a2 2 0 01-2 1.7H7.4a2 2 0 01-2-1.7L4 7z" strokeLinejoin="round" />
-      <path d="M9 7V5.6A3 3 0 0112 3a3 3 0 013 2.6V7" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export function IconCamera({ size = 15, color = '#D4B784' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} aria-hidden>

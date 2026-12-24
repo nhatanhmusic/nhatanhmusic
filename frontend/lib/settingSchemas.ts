@@ -27,7 +27,13 @@ export const SCHEMAS: Record<string, SettingSchema> = {
   shop_contact: {
     shape: 'object',
     fields: [
-      { kind: 'text', key: 'phone', label: 'Hotline / Zalo', placeholder: '0966 000 000' },
+      { kind: 'text', key: 'phone', label: 'Hotline', placeholder: '0966 000 000' },
+      {
+        kind: 'text',
+        key: 'zalo',
+        label: 'Số Zalo nhận tin nhắn',
+        hint: 'Các nút "Nhắn Zalo" mở số này. Để trống thì dùng số hotline.',
+      },
       { kind: 'text', key: 'address', label: 'Địa chỉ shop' },
       { kind: 'text', key: 'hours', label: 'Giờ mở cửa', placeholder: '8:30 – 20:00, thứ 2 đến chủ nhật' },
       {
@@ -296,8 +302,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         ['dich-vu', 'Trang Setup & sửa chữa'],
         ['khoa-hoc', 'Trang Khóa học'],
         ['ban-dan', 'Trang Bán đàn cho shop'],
-        ['gio-hang', 'Trang Giỏ hàng'],
-        ['theo-doi', 'Trang Theo dõi'],
         ['thang-tinh-trang', 'Trang Thang tình trạng'],
         ['bao-hanh', 'Trang Bảo hành & đổi trả'],
         ['chinh-sach-bao-mat', 'Trang Chính sách bảo mật'],

@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { ConditionBadge } from '@/components/ui/ConditionBadge';
+import { ZaloButton } from '@/components/ui/ZaloButton';
 import {
   IconArrowRight,
   IconCheck,
   IconCross,
-  IconHeart,
   IconReturn,
   IconShield,
   IconTruck,
@@ -19,6 +19,8 @@ import {
   type ProductPage,
   type ShopContact,
 } from '@/lib/settings';
+import { SHOP } from '@/lib/shop';
+import { telUrl, zaloUrl } from '@/lib/zalo';
 import { GRADE_LABEL, SOURCE_LABEL, type FlawView, type InspectionView, type ItemDetail } from '@/lib/types';
 
 /** Thanh thông số riêng của đúng cây này. */
@@ -65,7 +67,7 @@ export function ItemFactsBar({ item }: { item: ItemDetail }) {
   );
 }
 
-/** Hộp mua. Đàn SOLD thì ẩn nút mua và gợi ý cây tương tự (design/FRONTEND.md). */
+/** Hộp mua: chốt đơn qua Zalo, web không nhận đặt hàng. Đàn SOLD thì ẩn nút và gợi ý cây tương tự (design/FRONTEND.md). */
 export function BuyBox({
   item,
   promises,
@@ -81,6 +83,9 @@ export function BuyBox({
   const off = discountPercent(card.priceVnd, card.compareAtPriceVnd);
   const sold = card.status === 'SOLD';
   const reserved = card.status === 'RESERVED';
+  const zalo = zaloUrl(shop);
+  const tel = telUrl(shop);
+  const itemRef = `${card.title} (SKU ${card.sku}), giá ${formatVnd(card.priceVnd)}\n${SHOP.siteUrl}/dan/${card.slug}`;
   const vars = {
     ...contactVars(shop),
     monthly: monthlyInstallment(card.priceVnd),
@@ -179,30 +184,32 @@ export function BuyBox({
       )}
 
       {!sold && (
-        <>
-          <div style={{ display: 'flex', gap: 11, paddingTop: 4 }}>
-            <button className="btn btn-brass" style={{ flexGrow: 1, minHeight: 'var(--control-h-lg)' }} disabled={reserved}>
-              Mua ngay
-            </button>
-          </div>
-          <button className="btn" style={{ width: '100%' }} disabled={reserved}>
-            Thêm vào giỏ
-          </button>
-          <div style={{ display: 'flex', gap: 11 }}>
-            {card.acceptsOffers && (
-              <button className="btn btn-alt" style={{ flexGrow: 1 }}>
-                Trả giá
-              </button>
-            )}
-            <button className="btn btn-alt" style={{ flexGrow: 1 }}>
-              <IconHeart size={17} /> Theo dõi
-            </button>
-          </div>
-          <p className="field-hint">
-            Giỏ hàng và trả giá thuộc Giai đoạn 2 &amp; 4 của kế hoạch build — nút đã có sẵn chỗ, chưa
-            nối API.
-          </p>
-        </>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 11, paddingTop: 4 }}>
+          {zalo && (
+            <ZaloButton
+              href={zalo}
+              message={`Chào shop, mình muốn hỏi cây ${itemRef}`}
+              className="btn btn-brass"
+              style={{ minHeight: 'var(--control-h-lg)' }}
+            >
+              Nhắn Zalo hỏi cây này
+            </ZaloButton>
+          )}
+          {zalo && card.acceptsOffers && !reserved && (
+            <ZaloButton
+              href={zalo}
+              message={`Chào shop, mình muốn trả giá cây ${itemRef}\nGiá mình đề nghị: `}
+              className="btn btn-alt"
+            >
+              Trả giá qua Zalo
+            </ZaloButton>
+          )}
+          {tel && (
+            <a href={tel} className="btn btn-alt">
+              Gọi {shop.phone}
+            </a>
+          )}
+        </div>
       )}
 
       {card.acceptsOffers && !sold && (

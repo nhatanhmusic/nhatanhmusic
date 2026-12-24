@@ -7,9 +7,9 @@ import type { UserRole } from './types';
  * Phiên đăng nhập — dùng chung cho cả khách và nhân viên (một trang /dang-nhap).
  *
  * Token nằm trong cookie để middleware Next.js chặn được /admin ở đầu frontend.
- * Đó mới là một nửa: nửa còn lại là @PreAuthorize ở Spring — chặn mỗi frontend
+ * Đó mới là một nửa: nửa còn lại là requireStaff ở lib/server/auth.ts — chặn mỗi middleware
  * là không chặn gì cả (mục 6). Vai trò lưu cạnh token cũng chỉ để vẽ giao diện,
- * không phải để phân quyền: quyền thật nằm trong chữ ký JWT mà Spring kiểm.
+ * không phải để phân quyền: quyền thật nằm trong chữ ký JWT mà API kiểm.
  *
  * Giai đoạn 5 sẽ đổi sang refresh token trong cookie HttpOnly như kế hoạch.
  */

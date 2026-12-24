@@ -15,7 +15,7 @@ type Props = {
 
 /**
  * Chọn file → thu nhỏ trong trình duyệt → PUT thẳng lên R2 qua URL đã ký.
- * Ảnh không bao giờ đi qua Spring Boot (mục 5).
+ * Ảnh không bao giờ đi qua máy chủ web (mục 5).
  *
  * Mỗi lần chọn đẩy ba bản: display 1600px, thumb 600px, và bản gốc nguyên vẹn.
  */
@@ -24,8 +24,9 @@ export function PhotoUploader({ itemId, kind, index, onUploaded }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function putTo(url: string, body: Blob, contentType: string) {
-    const res = await fetch(url, { method: 'PUT', body, headers: { 'Content-Type': contentType } });
+  async function putTo(signed: { uploadUrl: string; headers: Record<string, string> }, body: Blob) {
+    // Gửi đúng bộ header đã ký, thiếu một cái là R2 từ chối.
+    const res = await fetch(signed.uploadUrl, { method: 'PUT', body, headers: signed.headers });
     if (!res.ok) {
       throw new Error(
         `R2 từ chối (${res.status}). Kiểm tra CORS của bucket đã cho phép PUT từ domain này chưa.`,
@@ -47,11 +48,11 @@ export function PhotoUploader({ itemId, kind, index, onUploaded }: Props) {
 
       setBusy('Đang tải bản hiển thị…');
       const d = await adminApi.presign(token, itemId, { kind, index, variant: 'display' });
-      await putTo(d.uploadUrl, display, 'image/webp');
+      await putTo(d, display);
 
       setBusy('Đang tải bản nhỏ…');
       const t = await adminApi.presign(token, itemId, { kind, index, variant: 'thumb' });
-      await putTo(t.uploadUrl, thumb, 'image/webp');
+      await putTo(t, thumb);
 
       setBusy('Đang tải bản gốc…');
       const o = await adminApi.presign(token, itemId, {
@@ -61,7 +62,7 @@ export function PhotoUploader({ itemId, kind, index, onUploaded }: Props) {
         contentType: file.type || 'image/jpeg',
         extension: extensionOf(file),
       });
-      await putTo(o.uploadUrl, file, file.type || 'image/jpeg');
+      await putTo(o, file);
 
       onUploaded(d.key);
     } catch (err) {
@@ -104,7 +105,7 @@ export function PhotoUploader({ itemId, kind, index, onUploaded }: Props) {
   );
 }
 
-/** Hỏi backend một lần: đã cấu hình R2 chưa. */
+/** Hỏi máy chủ một lần: đã cấu hình R2 chưa. */
 export function useMediaStatus() {
   const [status, setStatus] = useState<{ configured: boolean; publicBaseUrl: string } | null>(null);
 

@@ -11,14 +11,18 @@ import {
   SpecTable,
 } from '@/components/catalog/ItemDetailParts';
 import { SectionHeading, SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
-import { catalogApi, safe } from '@/lib/api';
 import { formatWeight } from '@/lib/format';
 import { RichBlock } from '@/lib/richtext';
-import { getSettings } from '@/lib/settings';
+import { getItem, getRelated, getSettings } from '@/lib/server/public';
 import { SHOP } from '@/lib/shop';
 import { GRADE_LABEL } from '@/lib/types';
 
 export const revalidate = 60;
+
+/** Danh sách rỗng: không dựng sẵn cây nào lúc build, nhưng cây đã mở một lần thì được cache. */
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -28,7 +32,7 @@ type Props = { params: Promise<{ slug: string }> };
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { data: item } = await safe(catalogApi.item(slug));
+  const item = await getItem(slug);
   if (!item) return { title: 'Không tìm thấy cây đàn' };
 
   const weight = formatWeight(item.card.weightGrams);
@@ -54,30 +58,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ItemDetailPage({ params }: Props) {
   const { slug } = await params;
-  const { data: item, error } = await safe(catalogApi.item(slug));
-
-  if (error && !item) {
-    // Phân biệt "chưa chạy backend" với "không có cây này"
-    if (error.includes('Không tìm thấy')) notFound();
-    return (
-      <>
-        <UtilityBar />
-        <SiteHeader />
-        <div className="container" style={{ padding: '60px var(--container-pad)' }}>
-          <div className="notice">
-            <b>Không tải được cây đàn này.</b>
-            <br />
-            {error}
-          </div>
-        </div>
-        <SiteFooter />
-      </>
-    );
-  }
+  const item = await getItem(slug);
   if (!item) notFound();
 
-  const [{ data: related }, settings] = await Promise.all([
-    safe(catalogApi.related(item.card.id, 4)),
+  const [related, settings] = await Promise.all([
+    getRelated(item.card.id, 4),
     getSettings(),
   ]);
   const text = settings.product_page;
@@ -118,7 +103,8 @@ export default async function ItemDetailPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // Đổi dấu < để chữ trong mô tả không đóng được thẻ script.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       <UtilityBar />
@@ -206,7 +192,7 @@ export default async function ItemDetailPage({ params }: Props) {
         </div>
       </section>
 
-      {related && related.length > 0 && (
+      {related.length > 0 && (
         <section className="container" style={{ padding: '52px var(--container-pad) 0' }}>
           <SectionHeading
             eyebrow={item.card.status === 'SOLD' ? text.relatedEyebrowSold : text.relatedEyebrow}

@@ -1,18 +1,15 @@
 import Link from 'next/link';
-import { catalogApi, safe } from '@/lib/api';
 import { buildNav } from '@/lib/nav';
 import { RichText } from '@/lib/richtext';
-import { getSettings } from '@/lib/settings';
+import { getCategories, getFilters, getSettings } from '@/lib/server/public';
 import { SHOP } from '@/lib/shop';
+import { zaloUrl } from '@/lib/zalo';
 import {
   IconArrowRight,
-  IconCart,
   IconCheck,
   IconChevronDown,
-  IconHeart,
   IconSearch,
   IconStar,
-  IconUser,
 } from './Icons';
 
 /** Thanh tiện ích trên cùng — design/screens/trang-chu.html */
@@ -43,10 +40,12 @@ export async function UtilityBar() {
 
 export async function SiteHeader({ activeNav }: { activeNav?: string }) {
   // Menu dựng từ danh mục và hãng có thật trong database (xem lib/nav.ts).
-  const [{ data: categories }, { data: filters }] = await Promise.all([
-    safe(catalogApi.categories()),
-    safe(catalogApi.filters()),
+  const [categories, filters, { shop_contact: shop }] = await Promise.all([
+    getCategories(),
+    getFilters(),
+    getSettings(),
   ]);
+  const zalo = zaloUrl(shop);
   const nav = buildNav(categories, filters);
 
   return (
@@ -130,19 +129,13 @@ export async function SiteHeader({ activeNav }: { activeNav?: string }) {
           <input type="search" name="q" placeholder="Tìm đàn, pedal…" aria-label="Tìm sản phẩm" />
         </form>
 
-        <div className="header-actions">
-          <Link href="/theo-doi" className="header-action" title="Đang theo dõi">
-            <IconHeart />
-          </Link>
-          <Link href="/dang-nhap" className="header-action">
-            <IconUser />
-            Tài khoản
-          </Link>
-          <Link href="/gio-hang" className="header-action">
-            <IconCart />
-            Giỏ hàng
-          </Link>
-        </div>
+        {zalo && (
+          <div className="header-actions">
+            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-sm">
+              Nhắn Zalo
+            </a>
+          </div>
+        )}
       </div>
     </header>
   );
@@ -212,6 +205,9 @@ export async function SiteFooter() {
             © {new Date().getFullYear()} {SHOP.name}
           </span>
           <span>{shop.businessInfo}</span>
+          <Link href="/admin" rel="nofollow">
+            Quản trị
+          </Link>
         </div>
       </div>
     </footer>
