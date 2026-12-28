@@ -17,15 +17,18 @@ export type NavEntry = {
   footerLink?: MenuLink;
 };
 
-/** Nhóm nào gom những danh mục nào. Slug khớp với bảng `categories`. */
-const GROUPS: { label: string; categories: string[]; withBrands: boolean }[] = [
+/**
+ * Nhóm nào gom những danh mục nào. Slug khớp với bảng `categories`.
+ * Shop chuyên bán đàn, nên nhóm `onlyInStock` chỉ hiện khi đang có hàng.
+ */
+const GROUPS: { label: string; categories: string[]; withBrands: boolean; onlyInStock?: boolean }[] = [
   {
     label: 'Guitar & Bass',
     categories: ['guitar-dien', 'guitar-acoustic', 'guitar-classic', 'guitar-bass'],
     withBrands: true,
   },
-  { label: 'Amp & Pedal', categories: ['ampli'], withBrands: false },
-  { label: 'Phụ kiện', categories: ['phu-kien'], withBrands: false },
+  { label: 'Amp & Pedal', categories: ['ampli'], withBrands: false, onlyInStock: true },
+  { label: 'Phụ kiện', categories: ['phu-kien'], withBrands: false, onlyInStock: true },
 ];
 
 /** Tầm giá dùng chung. Đơn vị đồng, khớp kiểu BIGINT của API. */
@@ -62,7 +65,9 @@ export function buildNav(
     (filters?.categories ?? []).map((c: FacetOption) => [c.value, c.count]),
   );
 
-  const entries: NavEntry[] = GROUPS.map((group) => {
+  const groups = GROUPS.filter((g) => !g.onlyInStock || g.categories.some((slug) => countOf.get(slug)));
+
+  return groups.map((group) => {
     const cats = group.categories
       .map((slug) => byCategory.get(slug))
       .filter((c): c is CategoryView => Boolean(c));
@@ -120,10 +125,4 @@ export function buildNav(
       },
     };
   });
-
-  entries.push({ label: 'Setup & Sửa chữa', href: '/dich-vu' });
-  entries.push({ label: 'Khóa học', href: '/khoa-hoc' });
-  entries.push({ label: 'Bán đàn cho shop', href: '/ban-dan' });
-
-  return entries;
 }

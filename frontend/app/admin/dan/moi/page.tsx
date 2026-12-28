@@ -10,7 +10,7 @@ export default function NewItemPage() {
       title="Thêm sản phẩm"
       actions={
         <Link href="/admin/dan" className="btn btn-alt btn-sm">
-          Về kho
+          ← Về kho
         </Link>
       }
     >

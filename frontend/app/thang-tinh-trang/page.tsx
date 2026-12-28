@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import { InfoPage, infoTitle } from '@/components/site/InfoPage';
-import { GradesSection } from '@/components/site/Sections';
+import { PolicyPage, policyTitle } from '@/components/ui/InfoPage';
+import { GradesSection } from '@/components/ui/Sections';
 
 const SLUG = 'thang-tinh-trang';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: await infoTitle(SLUG) };
+  return { title: await policyTitle(SLUG) };
 }
 
 export default function Page() {
-  return <InfoPage slug={SLUG} Section={GradesSection} />;
+  return <PolicyPage slug={SLUG} Section={GradesSection} />;
 }

@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ItemCard } from '@/components/catalog/ItemCard';
+import { ItemGrid } from '@/components/catalog/ItemCard';
 import { Gallery } from '@/components/catalog/Gallery';
 import {
   BuyBox,
   FlawList,
   InspectionChecklist,
+  ItemFactsBar,
   SpecTable,
 } from '@/components/catalog/ItemDetailParts';
-import { SectionHeading, SiteFrame } from '@/components/ui/SiteChrome';
+import { SectionHeading, SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
 import { formatWeight } from '@/lib/format';
 import { RichBlock } from '@/lib/richtext';
 import { getItem, getRelated, getSettings } from '@/lib/server/public';
@@ -103,53 +105,116 @@ export default async function ItemDetailPage({ params }: Props) {
   };
 
   return (
-    <SiteFrame>
+    <>
       <script
         type="application/ld+json"
         // Đổi dấu < để chữ trong mô tả không đóng được thẻ script.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      <section className="container detail">
-        <Gallery photos={item.photos} title={item.card.title} serialNo={item.serialNo} />
-        <BuyBox item={item} promises={settings.buybox_promises} shop={settings.shop_contact} text={text} />
-      </section>
+      <UtilityBar />
+      <SiteHeader />
+      <TrustStrip />
 
-      <section className="container section detail-text">
-        {(item.summary || item.modelDescription) && (
-          <div>
-            <h2>{text.descriptionTitle}</h2>
-            {item.summary && <RichBlock text={item.summary} />}
-            {item.modelDescription && <RichBlock text={item.modelDescription} />}
-          </div>
-        )}
-        <div>
-          <h2>{text.specsTitle}</h2>
-          <SpecTable item={item} />
+      <nav
+        className="container"
+        style={{
+          padding: '22px var(--container-pad) 0',
+          fontSize: 'var(--text-sm)',
+          color: 'var(--color-muted)',
+          display: 'flex',
+          gap: 8,
+          flexWrap: 'wrap',
+        }}
+        aria-label="Đường dẫn"
+      >
+        <Link href="/" style={{ color: 'var(--color-muted)' }}>
+          Trang chủ
+        </Link>
+        <span>/</span>
+        <Link href={`/dan?category=${item.card.categorySlug}`} style={{ color: 'var(--color-muted)' }}>
+          {item.card.categoryName}
+        </Link>
+        <span>/</span>
+        <span style={{ color: 'var(--color-ink)' }}>{item.card.title}</span>
+      </nav>
+
+      <section
+        className="container detail-grid"
+        style={{
+          padding: '24px var(--container-pad) 0',
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0,1fr) 452px',
+          gap: 48,
+          alignItems: 'start',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+          <Gallery
+            photos={item.photos}
+            title={item.card.title}
+            grade={item.card.conditionGrade}
+            serialNo={item.serialNo}
+          />
+          <ItemFactsBar item={item} />
         </div>
+
+        <BuyBox
+          item={item}
+          promises={settings.buybox_promises}
+          shop={settings.shop_contact}
+          text={text}
+        />
       </section>
 
       {/* Chưa ghi vết nào và cũng chưa có phiếu kiểm tra thì không nói là "không có khuyết điểm". */}
       {(item.flaws.length > 0 || item.inspection) && (
-        <FlawList flaws={item.flaws} grade={item.card.conditionGrade} text={text} />
+        <section className="container" style={{ padding: '52px var(--container-pad) 0' }}>
+          <FlawList flaws={item.flaws} grade={item.card.conditionGrade} text={text} />
+        </section>
       )}
 
       {item.inspection && <InspectionChecklist inspection={item.inspection} text={text} />}
 
+      <section className="container" style={{ padding: '52px var(--container-pad) 0' }}>
+        <div className="grid-2" style={{ gap: 48, alignItems: 'start' }}>
+          {(item.summary || item.modelDescription) && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h2 style={{ fontSize: 26, fontWeight: 700 }}>{text.descriptionTitle}</h2>
+              {item.summary && (
+                <RichBlock
+                  text={item.summary}
+                  style={{ fontSize: 'var(--text-md)', color: 'var(--color-ink-2)' }}
+                />
+              )}
+              {item.modelDescription && (
+                <RichBlock
+                  text={item.modelDescription}
+                  style={{ fontSize: 'var(--text-md)', color: 'var(--color-ink-2)' }}
+                />
+              )}
+            </div>
+          )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <h2 style={{ fontSize: 26, fontWeight: 700 }}>{text.specsTitle}</h2>
+            <SpecTable item={item} />
+          </div>
+        </div>
+      </section>
+
       {related.length > 0 && (
-        <section className="container section">
+        <section className="container" style={{ padding: '52px var(--container-pad) 0' }}>
           <SectionHeading
+            eyebrow={item.card.status === 'SOLD' ? text.relatedEyebrowSold : text.relatedEyebrow}
             title={text.relatedTitle}
             href={`/dan?category=${item.card.categorySlug}`}
             linkLabel={text.relatedLinkLabel}
           />
-          <div className="item-grid">
-            {related.map((other) => (
-              <ItemCard key={other.id} item={other} />
-            ))}
-          </div>
+          <ItemGrid items={related} columns={4} />
         </section>
       )}
-    </SiteFrame>
+
+      <SiteFooter />
+    </>
   );
 }

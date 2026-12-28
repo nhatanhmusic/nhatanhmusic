@@ -13,19 +13,3 @@ export const SHOP = {
   reviewCount: process.env.NEXT_PUBLIC_SHOP_REVIEWS ?? '[số]',
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
 };
-
-export const TRUST_POINTS = [
-  'Ảnh chụp đúng cây bạn nhận',
-  'Bảo hành 12 tháng, kể cả đàn cũ',
-  'Đổi trả trong 7 ngày',
-  'Setup lại miễn phí trọn đời',
-  'Trả góp 0% qua thẻ',
-];
-
-export const NAV = [
-  { href: '/dan?category=guitar-dien', label: 'Guitar & Bass' },
-  { href: '/dan?category=ampli', label: 'Amp & Pedal' },
-  { href: '/dan?category=phu-kien', label: 'Phụ kiện' },
-  { href: '/dich-vu', label: 'Setup & Sửa chữa' },
-  { href: '/khoa-hoc', label: 'Khóa học' },
-];

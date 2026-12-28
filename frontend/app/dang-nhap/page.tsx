@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <main className="admin-login">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/assets/logo-round.png" alt={SHOP.name} width={96} height={96} />
+      <img src="/assets/logo-round.png" alt={SHOP.name} style={{ width: 88, height: 88 }} />
       <Suspense fallback={<div className="card skeleton" style={{ width: 420, maxWidth: '100%', height: 420 }} />}>
         <LoginForm />
       </Suspense>

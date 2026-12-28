@@ -1,67 +1,100 @@
 import Link from 'next/link';
+import { MobileMenu } from './MobileMenu';
 import { buildNav } from '@/lib/nav';
 import { RichText } from '@/lib/richtext';
 import { getCategories, getFilters, getSettings } from '@/lib/server/public';
 import { SHOP } from '@/lib/shop';
-import { telUrl, zaloUrl } from '@/lib/zalo';
-import { IconArrowRight, IconCheck, IconChevronDown, IconSearch } from './Icons';
-import { MobileMenu } from './MobileMenu';
+import { zaloUrl } from '@/lib/zalo';
+import {
+  IconArrowRight,
+  IconCheck,
+  IconChevronDown,
+  IconSearch,
+  IconStar,
+} from './Icons';
 
-/** Khung chung của mọi trang khách: đầu trang, nội dung, cam kết, chân trang. */
-export function SiteFrame({ children, trust = true }: { children: React.ReactNode; trust?: boolean }) {
+/** Thanh tiện ích trên cùng — design/screens/trang-chu.html */
+export async function UtilityBar() {
+  const { shop_contact: shop } = await getSettings();
+
   return (
-    <>
-      <a href="#noi-dung" className="skip-link">
-        Tới nội dung chính
-      </a>
-      <SiteHeader />
-      <main id="noi-dung">{children}</main>
-      {trust && <TrustStrip />}
-      <SiteFooter />
-    </>
+    <div className="utility-bar">
+      <div className="container">
+        {shop.rating ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <IconStar size={14} color="#D4B784" />
+            <b>{shop.rating}/5</b>
+            {shop.reviewCount && <span>· {shop.reviewCount} đánh giá Google</span>}
+          </div>
+        ) : (
+          <span className="utility-name">{SHOP.name}</span>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+          <span>Hotline &amp; Zalo: {shop.phone}</span>
+          <span style={{ opacity: 0.35 }}>/</span>
+          <span>{shop.hours}</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
-async function SiteHeader() {
+export async function SiteHeader({ activeNav }: { activeNav?: string }) {
   // Menu dựng từ danh mục và hãng có thật trong database (xem lib/nav.ts).
-  const [categories, filters, { shop_contact: shop }] = await Promise.all([
+  const [categories, filters, { shop_contact: shop, collaborator }] = await Promise.all([
     getCategories(),
     getFilters(),
     getSettings(),
   ]);
   const zalo = zaloUrl(shop);
   const nav = buildNav(categories, filters);
+  // Xóa trắng chữ trên nút trong admin là ẩn nút.
+  const collab = collaborator.navLabel ? { label: collaborator.navLabel, href: '/cong-tac-vien' } : null;
 
   return (
     <header className="site-header">
       <div className="container">
-        <Link href="/" className="site-brand" aria-label={`${SHOP.name}, về trang chủ`}>
+        <Link href="/" aria-label={SHOP.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-sm.png" alt="" width={52} height={52} />
-          <span>Nhật Anh</span>
+          <img src="/assets/logo-round.png" alt={SHOP.name} className="site-logo" />
         </Link>
 
         <nav className="site-nav" aria-label="Điều hướng chính">
           {nav.map((item) =>
             item.columns ? (
-              /* Mở bằng cả rê chuột lẫn phím Tab (:hover và :focus-within trong
-                 site.css), không cần JavaScript nên menu chạy ngay khi tải trang. */
+              /* Mở bằng cả rê chuột lẫn phím Tab — :hover và :focus-within trong
+                 globals.css, không cần JavaScript nên menu chạy ngay khi tải trang. */
               <div className="navitem" key={item.label}>
-                <Link href={item.href} className="navlink" aria-haspopup="true">
+                <Link
+                  href={item.href}
+                  className={`navlink navlink-trigger${activeNav === item.label ? ' navlink-active' : ''}`}
+                  aria-haspopup="true"
+                >
                   {item.label}
                   <IconChevronDown />
                 </Link>
 
                 <div className="dropdown" role="group" aria-label={item.label}>
                   <div className="dropdown-inner">
-                    <div className="dropdown-cols">
+                    <div
+                      className="dropdown-cols"
+                      style={{
+                        gridTemplateColumns: `repeat(${item.columns.length}, minmax(150px, 1fr))`,
+                      }}
+                    >
                       {item.columns.map((col) => (
                         <div className="dropdown-col" key={col.title}>
                           <span className="dropdown-title">{col.title}</span>
                           {col.links.map((link) => (
-                            <Link key={link.href + link.label} href={link.href} className="dropdown-link">
+                            <Link
+                              key={link.href + link.label}
+                              href={link.href}
+                              className="dropdown-link"
+                            >
                               {link.label}
-                              {link.count !== undefined && <span className="count">{link.count}</span>}
+                              {link.count !== undefined && (
+                                <span className="dropdown-count">{link.count}</span>
+                              )}
                             </Link>
                           ))}
                         </div>
@@ -71,31 +104,45 @@ async function SiteHeader() {
                     {item.footerLink && (
                       <Link href={item.footerLink.href} className="dropdown-footer">
                         {item.footerLink.label}
-                        <IconArrowRight size={16} />
+                        <IconArrowRight size={14} color="var(--color-brass)" />
                       </Link>
                     )}
                   </div>
                 </div>
               </div>
             ) : (
-              <Link key={item.label} href={item.href} className="navlink">
+              <Link
+                key={item.label}
+                href={item.href}
+                className={`navlink${activeNav === item.label ? ' navlink-active' : ''}`}
+              >
                 {item.label}
               </Link>
             ),
           )}
+          {collab && (
+            <Link href={collab.href} className="navlink navlink-outline">
+              {collab.label}
+            </Link>
+          )}
         </nav>
+
+        <div style={{ flexGrow: 1 }} />
 
         <form className="header-search" action="/dan" role="search">
           <IconSearch />
-          <input type="search" name="q" placeholder="Tìm đàn…" aria-label="Tìm sản phẩm" />
+          <input type="search" name="q" placeholder="Tìm tên đàn, hãng…" aria-label="Tìm sản phẩm" />
         </form>
 
         {zalo && (
-          <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-zalo btn-sm">
-            Nhắn Zalo
-          </a>
+          <div className="header-actions">
+            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-brass btn-sm">
+              Nhắn Zalo
+            </a>
+          </div>
         )}
-        <MobileMenu nav={nav} />
+
+        <MobileMenu nav={collab ? [...nav, collab] : nav} />
       </div>
     </header>
   );
@@ -107,96 +154,102 @@ export async function TrustStrip() {
 
   return (
     <div className="trust-strip">
-      <ul className="container">
+      <div className="container">
         {points.map((point) => (
-          <li key={point}>
+          <span className="trust" key={point}>
             <IconCheck />
             {point}
-          </li>
+          </span>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
 
-async function SiteFooter() {
-  const { shop_contact: shop, footer, placeholder_pages: pages } = await getSettings();
-  const zalo = zaloUrl(shop);
-  const tel = telUrl(shop);
+export async function SiteFooter() {
+  const { shop_contact: shop, footer } = await getSettings();
+  const columns = footer.columns ?? [];
 
   return (
-    <footer className="site-footer on-green">
-      <div className="container footer-contact">
-        <div>
-          <h2>{pages.contactTitle ?? 'Liên hệ trực tiếp'}</h2>
-          <p className="footer-address">
+    <footer className="site-footer">
+      <div
+        className="container footer-grid"
+        style={{ '--footer-cols': columns.length } as React.CSSProperties}
+      >
+        <div className="footer-col">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/logo-round.png" alt={SHOP.name} style={{ width: 88, height: 88 }} />
+          <p style={{ fontSize: 'var(--text-base)', lineHeight: 1.7 }}>
+            <RichText text={footer.tagline} />
+            <br />
             {shop.address}
             <br />
-            Mở cửa {shop.hours}
+            {shop.hours} · Hotline {shop.phone}
           </p>
-          {shop.rating && shop.reviewCount && (
-            <p>
-              {shop.rating}/5 từ {shop.reviewCount} đánh giá Google
-            </p>
-          )}
         </div>
-        <div className="footer-actions">
-          {zalo && (
-            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-zalo">
-              Nhắn Zalo cho shop
-            </a>
-          )}
-          {tel && (
-            <a href={tel} className="btn btn-alt">
-              Gọi {shop.phone}
-            </a>
-          )}
-        </div>
-      </div>
 
-      <div className="container footer-grid">
-        <div className="footer-about">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-round.png" alt={SHOP.name} width={148} height={148} loading="lazy" />
-          <p>
-            <RichText text={footer.tagline} />
-          </p>
-        </div>
-        {(footer.columns ?? []).map((col, i) => (
+        {columns.map((col, i) => (
           <div className="footer-col" key={i}>
-            <h3>{col.title}</h3>
+            <span className="footer-head">{col.title}</span>
             {col.links.map((link, j) => (
               <Link key={j} href={link.href}>
                 {link.label}
               </Link>
             ))}
+            {/* Ghi chú bảo mật đặt ở cột cuối, theo bản thiết kế */}
+            {i === columns.length - 1 && footer.privacyNote && (
+              <p style={{ fontSize: 'var(--text-sm)', paddingTop: 'var(--sp-2)' }}>
+                <RichText text={footer.privacyNote} />
+              </p>
+            )}
           </div>
         ))}
       </div>
 
-      <div className="container footer-bottom">
-        <p>
-          <RichText text={footer.privacyNote} />
-        </p>
-        <span>
-          © {new Date().getFullYear()} {SHOP.name}
-          {shop.businessInfo && <> · {shop.businessInfo}</>}
-        </span>
-        <Link href="/admin" rel="nofollow">
-          Dành cho admin
-        </Link>
+      <div className="container">
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} {SHOP.name}
+          </span>
+          <span>{shop.businessInfo}</span>
+          <Link href="/admin" rel="nofollow">
+            Dành cho admin
+          </Link>
+        </div>
       </div>
     </footer>
   );
 }
 
-export function SectionHeading({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
+export function SectionHeading({
+  eyebrow,
+  title,
+  href,
+  linkLabel,
+}: {
+  eyebrow?: string;
+  title: string;
+  href?: string;
+  linkLabel?: string;
+}) {
   return (
-    <div className="section-head">
-      <h2>{title}</h2>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        gap: 'var(--sp-6)',
+        paddingBottom: 22,
+        flexWrap: 'wrap',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+        <h2 style={{ fontSize: 'var(--h2)', fontWeight: 700 }}>{title}</h2>
+      </div>
       {href && linkLabel && (
-        <Link href={href} className="link">
-          {linkLabel}
+        <Link href={href} style={{ fontSize: 'var(--text-base)', fontWeight: 600, paddingBottom: 6 }}>
+          {linkLabel} <IconArrowRight size={14} />
         </Link>
       )}
     </div>

@@ -27,7 +27,12 @@ const NO_BRAND = 'none';
 const NEW_BRAND = 'new';
 
 /** Ô trên form ứng với tên trường nào trong lỗi máy chủ trả về. */
-const ERROR_FIELD: Record<string, string> = { brand: 'brandId', newBrand: 'brandId', price: 'priceVnd', compareAtPrice: 'compareAtPriceVnd' };
+const ERROR_FIELD: Record<string, string> = {
+  brand: 'brandId',
+  newBrand: 'brandId',
+  price: 'priceVnd',
+  compareAtPrice: 'compareAtPriceVnd',
+};
 
 const numberOrNull = (value: string) => {
   const digits = value.replace(/\D/g, '');
@@ -317,7 +322,7 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
 
         <div className="field" role="group" aria-label="Loại sản phẩm">
           <span className="field-label">Loại</span>
-          <div className="pill-row">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {categories.map((c) => (
               <button
                 key={c.id}
@@ -367,7 +372,7 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
 
           <div className="field" role="group" aria-label="Tình trạng">
             <span className="field-label">Tình trạng</span>
-            <div className="pill-row">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {GRADE_ORDER.map((grade) => (
                 <button
                   key={grade}
@@ -518,7 +523,7 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
         </div>
       )}
 
-      <div className="btn-row">
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <button className="btn" type="submit" disabled={busy}>
           {progress ?? (isDraft ? 'Đăng lên web' : 'Lưu thay đổi')}
         </button>
@@ -530,8 +535,8 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
         {existing && (
           <button
             type="button"
-            className="btn btn-danger"
-            style={{ marginLeft: 'auto' }}
+            className="btn btn-alt"
+            style={{ marginLeft: 'auto', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
             disabled={busy}
             onClick={remove}
           >

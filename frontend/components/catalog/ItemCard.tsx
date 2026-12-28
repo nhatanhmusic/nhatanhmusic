@@ -1,46 +1,82 @@
 import Link from 'next/link';
 import { ConditionBadge } from '@/components/ui/ConditionBadge';
-import { formatVnd, formatWeight } from '@/lib/format';
+import { discountPercent, formatVnd, formatWeight, monthlyInstallment } from '@/lib/format';
 import type { ItemCard as ItemCardType } from '@/lib/types';
 
-/** Chỉ gắn nhãn khi có thông tin thật để nói, nhãn dán khắp nơi thì thành vô nghĩa. */
-function statusTag(item: ItemCardType): string | null {
-  if (item.status === 'SOLD') return 'Đã bán';
-  if (item.status === 'RESERVED') return 'Đang giữ chỗ';
-  if (item.source === 'CONSIGNMENT') return 'Ký gửi';
-  return null;
-}
-
-export function ItemCard({ item, badge }: { item: ItemCardType; /** Dòng chữ nhỏ trên ảnh. */ badge?: string }) {
-  const tag = statusTag(item);
-  const facts = [item.yearMade, formatWeight(item.weightGrams), item.madeIn].filter(Boolean).join(' · ');
+/** Thẻ đàn — design/screens/danh-sach-dan.html, khối "KẾT QUẢ". */
+export function ItemCard({ item, imageHeight = 224 }: { item: ItemCardType; imageHeight?: number }) {
+  const weight = formatWeight(item.weightGrams);
+  const off = discountPercent(item.priceVnd, item.compareAtPriceVnd);
+  const sold = item.status === 'SOLD';
+  const facts = [item.yearMade, weight, item.madeIn].filter(Boolean);
 
   return (
-    <Link href={`/dan/${item.slug}`} className="item-card">
-      <div className="item-photo">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={item.mainPhotoUrl ?? '/media/placeholder/item.webp'}
-          alt={`${item.title}, ảnh chụp tại shop`}
-          loading="lazy"
-        />
-        {tag && <span className="tag tag-dark">{tag}</span>}
-        {badge && <span className="item-badge">{badge}</span>}
-      </div>
-      <h3>{item.title}</h3>
-      {(item.conditionGrade || facts) && (
-        <div className="item-meta">
-          <ConditionBadge grade={item.conditionGrade} />
-          {facts && <span>{facts}</span>}
+    <Link href={`/dan/${item.slug}`} className="card item-card" style={{ color: 'inherit' }}>
+      <div style={{ position: 'relative' }}>
+        <div className="media item-photo" style={{ '--photo-h': `${imageHeight}px` } as React.CSSProperties}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={item.mainPhotoUrl ?? '/media/placeholder/item.webp'}
+            alt={`${item.title} — ảnh chụp tại shop`}
+            loading="lazy"
+          />
         </div>
-      )}
-      <p className="item-price">
-        <b>{formatVnd(item.priceVnd)}</b>
-        {item.compareAtPriceVnd && item.compareAtPriceVnd > item.priceVnd && (
-          <s>{formatVnd(item.compareAtPriceVnd)}</s>
+        <ConditionBadge
+          grade={item.conditionGrade}
+          style={{ position: 'absolute', top: 11, left: 11 }}
+        />
+        {off && !sold && (
+          <span className="tag tag-discount" style={{ position: 'absolute', top: 11, right: 11 }}>
+            -{off}%
+          </span>
         )}
-        {item.acceptsOffers && item.status !== 'SOLD' && <span>Nhận trả giá</span>}
-      </p>
+        {/* Chỉ gắn nhãn khi có thông tin thật để nói. Cả web đều là hàng một cây
+            nên "Chỉ còn 1 cây" dán khắp nơi thành ra vô nghĩa. */}
+        {sold ? (
+          <span className="tag tag-danger" style={{ position: 'absolute', bottom: 11, left: 11 }}>
+            Đã bán
+          </span>
+        ) : item.status === 'RESERVED' ? (
+          <span className="tag tag-brass" style={{ position: 'absolute', bottom: 11, left: 11 }}>
+            Đang giữ chỗ
+          </span>
+        ) : null}
+      </div>
+
+      <div className="item-body">
+        {item.brandName && <span className="item-brand">{item.brandName}</span>}
+        <h3 className="item-title">{item.title}</h3>
+
+        <div className="item-meta">
+          {facts.join(' · ')}
+        </div>
+
+        <div className="item-price-row">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, flexWrap: 'wrap' }}>
+            <span className="price">{formatVnd(item.priceVnd)}</span>
+            {item.compareAtPriceVnd && (
+              <span className="price-was">{formatVnd(item.compareAtPriceVnd)}</span>
+            )}
+          </div>
+          <span className="item-note">
+            {sold
+              ? 'Đã bán — xem cây tương tự'
+              : item.acceptsOffers
+                ? `Nhận trả giá · ${monthlyInstallment(item.priceVnd)}/tháng`
+                : `${monthlyInstallment(item.priceVnd)}/tháng · 12 tháng`}
+          </span>
+        </div>
+      </div>
     </Link>
+  );
+}
+
+export function ItemGrid({ items, columns = 4 }: { items: ItemCardType[]; columns?: 3 | 4 }) {
+  return (
+    <div className={`${columns === 3 ? 'grid-3' : 'grid-4'} item-grid`}>
+      {items.map((item) => (
+        <ItemCard key={item.id} item={item} imageHeight={columns === 3 ? 224 : 208} />
+      ))}
+    </div>
   );
 }

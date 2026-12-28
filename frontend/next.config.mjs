@@ -9,6 +9,10 @@ const nextConfig = {
       { source: '/admin/dang-nhap', destination: '/dang-nhap', permanent: true },
       // Web khong ban online nua: mua hang chot qua Zalo.
       { source: '/gio-hang', destination: '/dan', permanent: false },
+      // Shop chi ban dan: bo dich vu, khoa hoc; trang ban dan cho shop thanh Cong tac vien.
+      { source: '/dich-vu', destination: '/dan', permanent: false },
+      { source: '/khoa-hoc', destination: '/dan', permanent: false },
+      { source: '/ban-dan', destination: '/cong-tac-vien', permanent: false },
       { source: '/theo-doi', destination: '/dan', permanent: false },
     ];
   },

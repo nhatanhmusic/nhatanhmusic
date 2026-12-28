@@ -86,15 +86,14 @@ export default function TaxonomyPage() {
       ) : (
         <div className="grid-2" style={{ alignItems: 'start', gap: 'var(--sp-6)' }}>
           {/* ── Danh mục ── */}
-          <section className="card panel">
+          <section className="card taxonomy-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <h2>Danh mục</h2>
-              <p className="field-hint">
+              <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Danh mục</h2>
+              <p className="field-hint" style={{ paddingTop: 4 }}>
                 Thứ tự nhỏ hiện trước. Danh mục còn sản phẩm thì không xóa được.
               </p>
             </div>
 
-            <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
@@ -109,11 +108,12 @@ export default function TaxonomyPage() {
                   <tr key={c.id}>
                     <td style={{ fontWeight: 600 }}>{c.name}</td>
                     <td className="wide-only">{c.sortOrder}</td>
-                    <td>{c.modelCount}</td>
-                    <td className="actions">
+                    <td style={{ textAlign: 'center' }}>{c.modelCount}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button
                         type="button"
                         className="pill"
+                        style={{ marginRight: 6 }}
                         onClick={() =>
                           setCategoryDraft({
                             id: c.id,
@@ -144,9 +144,8 @@ export default function TaxonomyPage() {
                 ))}
               </tbody>
             </table>
-            </div>
 
-            <div className="field">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span className="field-label">
                 {categoryDraft.id ? 'Sửa danh mục' : 'Thêm danh mục mới'}
               </span>
@@ -165,7 +164,7 @@ export default function TaxonomyPage() {
                   aria-label="Thứ tự"
                 />
               </div>
-              <div className="btn-row">
+              <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-sm" onClick={saveCategory}>
                   {categoryDraft.id ? 'Lưu' : 'Thêm'}
                 </button>
@@ -179,15 +178,14 @@ export default function TaxonomyPage() {
           </section>
 
           {/* ── Hãng ── */}
-          <section className="card panel">
+          <section className="card taxonomy-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <h2>Hãng</h2>
-              <p className="field-hint">
-                Hiện ở trang chủ và bộ lọc danh sách.
+              <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Hãng</h2>
+              <p className="field-hint" style={{ paddingTop: 4 }}>
+                Hiện ở dải &quot;Mua theo hãng&quot; trang chủ và bộ lọc danh sách.
               </p>
             </div>
 
-            <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
@@ -200,11 +198,12 @@ export default function TaxonomyPage() {
                 {brands.map((b) => (
                   <tr key={b.id}>
                     <td style={{ fontWeight: 600 }}>{b.name}</td>
-                    <td>{b.modelCount}</td>
-                    <td className="actions">
+                    <td style={{ textAlign: 'center' }}>{b.modelCount}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button
                         type="button"
                         className="pill"
+                        style={{ marginRight: 6 }}
                         onClick={() =>
                           setBrandDraft({ id: b.id, name: b.name, slug: b.slug, sortOrder: '0' })
                         }
@@ -230,11 +229,10 @@ export default function TaxonomyPage() {
                 ))}
               </tbody>
             </table>
-            </div>
 
-            <div className="field">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span className="field-label">{brandDraft.id ? 'Sửa hãng' : 'Thêm hãng mới'}</span>
-              <div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
                 <input
                   className="input"
                   placeholder="Tên, ví dụ Martin"
@@ -242,7 +240,7 @@ export default function TaxonomyPage() {
                   onChange={(e) => setBrandDraft({ ...brandDraft, name: e.target.value })}
                 />
               </div>
-              <div className="btn-row">
+              <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-sm" onClick={saveBrand}>
                   {brandDraft.id ? 'Lưu' : 'Thêm'}
                 </button>

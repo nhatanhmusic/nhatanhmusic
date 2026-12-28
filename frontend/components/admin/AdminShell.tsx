@@ -27,58 +27,95 @@ export function AdminShell({
   const router = useRouter();
   const session = useSession();
 
+  const isActive = (item: (typeof NAV)[number]) =>
+    item.exact ? pathname === item.href : `${pathname}/`.startsWith(`${item.href}/`);
+
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <div className="admin-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-sm.png" alt="" />
-          <span>
-            <b>Nhật Anh</b>
-            Khu vực admin
-          </span>
+          <img src="/assets/logo-sm.png" alt="" style={{ width: 46, height: 46 }} />
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: 15, color: 'var(--color-cream)' }}>
+              Nhật Anh
+            </b>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-green-light)', letterSpacing: '.06em' }}>
+              KHU VỰC ADMIN
+            </span>
+          </div>
         </div>
 
         <nav className="admin-nav" aria-label="Quản trị">
-          {NAV.map((item) => {
-            const active = item.exact ? pathname === item.href : `${pathname}/`.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`admin-navlink${active ? ' admin-navlink-active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+          {NAV.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`admin-navlink${isActive(item) ? ' admin-navlink-active' : ''}`}
+            >
+              {item.label}
+            </Link>
+          ))}
           <Link href="/" className="admin-navlink">
             Xem trang khách
           </Link>
         </nav>
 
         <div className="admin-account">
-          <span>{session.fullName ?? 'Quản trị viên'}</span>
-          <button
-            type="button"
-            onClick={() => {
-              clearSession();
-              router.replace('/');
-            }}
-          >
-            Đăng xuất
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '10px 8px' }}>
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: '#2A4835',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: 'var(--font-display)',
+                fontWeight: 700,
+                fontSize: 14,
+                color: 'var(--color-cream)',
+                flexShrink: 0,
+              }}
+            >
+              NA
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <b style={{ fontSize: 13.5, color: 'var(--color-cream)' }}>
+                {session.fullName ?? 'Quản trị viên'}
+              </b>
+              <button
+                type="button"
+                onClick={() => {
+                  clearSession();
+                  router.replace('/');
+                }}
+                style={{
+                  background: 'none',
+                  border: 0,
+                  padding: 0,
+                  textAlign: 'left',
+                  fontSize: 'var(--text-xs)',
+                  color: 'var(--color-green-light)',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                }}
+              >
+                Đăng xuất
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
       <main className="admin-main">
         <div className="admin-topbar">
-          <div>
-            <h1>{title}</h1>
-            {subtitle && <span className="field-hint">{subtitle}</span>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 600 }}>{title}</h1>
+            {subtitle && <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-muted-2)' }}>{subtitle}</span>}
           </div>
-          <div>{actions}</div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>{actions}</div>
         </div>
         {children}
       </main>

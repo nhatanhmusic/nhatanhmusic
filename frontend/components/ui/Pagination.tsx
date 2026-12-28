@@ -37,7 +37,7 @@ export function Pagination({
         aria-disabled={page === 0}
         tabIndex={page === 0 ? -1 : undefined}
       >
-        Trang trước
+        ← Trước
       </Link>
       {numbers.map((n) => (
         <Link
@@ -55,7 +55,7 @@ export function Pagination({
         aria-disabled={page >= totalPages - 1}
         tabIndex={page >= totalPages - 1 ? -1 : undefined}
       >
-        Trang sau
+        Sau →
       </Link>
     </nav>
   );

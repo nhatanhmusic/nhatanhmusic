@@ -22,7 +22,7 @@ export function MobileMenu({ nav }: { nav: NavEntry[] }) {
       <summary>Menu</summary>
       <nav aria-label="Menu" onClick={(e) => (e.target as HTMLElement).closest('a') && close()}>
         <form className="header-search" action="/dan" role="search">
-          <input type="search" name="q" placeholder="Tìm đàn, pedal…" aria-label="Tìm sản phẩm" />
+          <input type="search" name="q" placeholder="Tìm tên đàn, hãng…" aria-label="Tìm sản phẩm" />
           <button type="submit" className="btn btn-sm">
             Tìm
           </button>

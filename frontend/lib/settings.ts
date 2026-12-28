@@ -40,29 +40,6 @@ export interface HomeHero {
   stats: HeroStat[];
 }
 
-export interface ServiceTier {
-  name: string;
-  priceVnd: number;
-  priceFrom: boolean;
-  duration: string;
-  includes: string[];
-  note: string;
-  featured: boolean;
-}
-
-export interface SellStep {
-  title: string;
-  body: string;
-}
-
-export interface CourseCard {
-  tag: string;
-  name: string;
-  body: string;
-  meta: string;
-  priceVnd: number;
-}
-
 export interface Review {
   rating: number;
   body: string;
@@ -76,24 +53,19 @@ export interface BuyBoxPromise {
 }
 
 export interface SectionText {
+  eyebrow?: string;
   title: string;
   body?: string;
   linkLabel?: string;
   footnote?: string;
   emptyTitle?: string;
   emptyBody?: string;
-  primaryLabel?: string;
-  featuredTag?: string;
-  trustLines?: string[];
 }
 
 export interface HomeSections {
   brands: SectionText;
   newest: SectionText;
   grades: SectionText;
-  services: SectionText;
-  sell: SectionText;
-  courses: SectionText;
   reviews: SectionText;
 }
 
@@ -114,13 +86,17 @@ export interface ProductPage {
   inspectionBoxTitle: string;
   inspectionBoxBody: string;
   offerHint: string;
+  flawsEyebrow: string;
   flawsTitle: string;
   flawsBody: string;
   flawsNone: string;
+  inspectionEyebrow: string;
   inspectionTitle: string;
   inspectionBody: string;
   descriptionTitle: string;
   specsTitle: string;
+  relatedEyebrow: string;
+  relatedEyebrowSold: string;
   relatedTitle: string;
   relatedLinkLabel: string;
 }
@@ -142,6 +118,11 @@ export interface PlaceholderPage {
   body: string;
 }
 
+/** Nút viền ở menu và trang nó mở ra. */
+export interface Collaborator extends PlaceholderPage {
+  navLabel: string;
+}
+
 export type PlaceholderPages = Record<string, PlaceholderPage> & {
   contactTitle?: string;
   backLabel?: string;
@@ -151,10 +132,8 @@ export interface SiteSettings {
   shop_contact: ShopContact;
   trust_points: string[];
   home_hero: HomeHero;
+  collaborator: Collaborator;
   grade_meanings: Record<ConditionGrade, string>;
-  service_tiers: ServiceTier[];
-  sell_steps: SellStep[];
-  courses: CourseCard[];
   reviews: Review[];
   buybox_promises: BuyBoxPromise[];
   home_sections: HomeSections;
@@ -185,27 +164,22 @@ const FALLBACK: SiteSettings = {
     primaryLabel: 'Xem đàn đang có',
     primaryHref: '/dan',
     secondaryLabel: '',
-    secondaryHref: '/dich-vu',
+    secondaryHref: '',
     photoBadge: '',
     stats: [],
   },
+  collaborator: { navLabel: 'Cộng tác viên', eyebrow: '', title: 'Cộng tác viên', body: '' },
   grade_meanings: {} as Record<ConditionGrade, string>,
-  service_tiers: [],
-  sell_steps: [],
-  courses: [],
   reviews: [],
   buybox_promises: [],
   home_sections: {
     brands: T('Mua theo hãng'),
-    newest: T('Đàn & gear đang có sẵn'),
+    newest: T('Đàn đang có sẵn'),
     grades: T('Thang tình trạng'),
-    services: T('Dịch vụ'),
-    sell: T('Bán đàn cho shop'),
-    courses: T('Khóa học'),
     reviews: T('Đánh giá'),
   },
   catalog_page: {
-    title: 'Đàn & gear đang có sẵn',
+    title: 'Đàn đang có sẵn',
     subtitle: '{count} cây',
     emptyTitle: 'Chưa có cây nào khớp.',
     emptyBody: '',
@@ -220,13 +194,17 @@ const FALLBACK: SiteSettings = {
     inspectionBoxTitle: 'Đã qua kiểm tra 32 điểm',
     inspectionBoxBody: 'Đạt {passed}/{total} điểm.',
     offerHint: '',
+    flawsEyebrow: '',
     flawsTitle: 'Khuyết điểm của đúng cây này',
     flawsBody: '',
     flawsNone: 'Không ghi nhận khuyết điểm.',
+    inspectionEyebrow: '',
     inspectionTitle: 'Quy trình kiểm tra 32 điểm',
     inspectionBody: '',
     descriptionTitle: 'Mô tả',
     specsTitle: 'Thông số kỹ thuật',
+    relatedEyebrow: '',
+    relatedEyebrowSold: '',
     relatedTitle: 'Những cây tương tự',
     relatedLinkLabel: 'Xem cả danh mục',
   },

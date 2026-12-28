@@ -1,9 +1,9 @@
 # Nhật Anh Music Gear & Service
 
-Web trưng bày đàn + xưởng setup. Khách xem đàn đang có rồi **nhắn Zalo cho shop để mua**;
+Web trưng bày đàn. Khách xem đàn đang có rồi **nhắn Zalo cho shop để mua**;
 web không nhận đặt hàng hay thanh toán. Chủ shop tự thêm đàn, ảnh và sửa nội dung ở `/admin`.
 
-Màu, cỡ chữ, khoảng cách nằm ở `frontend/styles/tokens.css`; trang khách ở `site.css`, khu admin ở `admin.css`.
+Màu, cỡ chữ, khoảng cách nằm ở `frontend/styles/tokens.css`; kiểu dáng chung ở `globals.css`.
 
 ---
 
@@ -83,12 +83,11 @@ PUT /api/v1/admin/items/11/status  {"status":"DRAFT"}
 | Phiếu kiểm tra 32 điểm của từng cây | `/admin/dan/{id}` — khối dưới cùng |
 | Thông số kỹ thuật theo model (hiếm khi cần, không có trong menu; model tự tạo khi thêm sản phẩm) | `/admin/model` |
 | Hãng và danh mục (quyết định menu trên web) | `/admin/danh-muc` |
-| Hotline, địa chỉ, giờ mở cửa, tiêu đề trang chủ, giá dịch vụ, khóa học, đánh giá, dải cam kết | `/admin/noi-dung` |
+| Hotline, địa chỉ, giờ mở cửa, tiêu đề trang chủ, nút Cộng tác viên, đánh giá, dải cam kết | `/admin/noi-dung` |
 
-Nội dung ở `/admin/noi-dung` lưu trong bảng `site_settings`, trang khách làm mới sau **30 giây**. Có 14 khối: thông tin shop, dải cam kết,
-hero, 6 mức tình trạng, gói dịch vụ, bước bán đàn, khóa học, đánh giá, cam kết hộp
-mua, **tiêu đề các khối trang chủ, trang danh sách, trang chi tiết, chân trang, 6
-trang phụ**.
+Nội dung ở `/admin/noi-dung` lưu trong bảng `site_settings`, trang khách làm mới sau **30 giây**. Có 12 khối: thông tin shop, dải cam kết,
+hero, cộng tác viên, 6 mức tình trạng, đánh giá, cam kết hộp mua, **tiêu đề các khối
+trang chủ, trang danh sách, trang chi tiết, chân trang, 3 trang chính sách**.
 
 Mọi ô văn bản có thanh công cụ: **đậm**, _nghiêng_, link, gạch đầu dòng, xem trước
 (Ctrl+B / Ctrl+I / Ctrl+K). Bên dưới lưu là chữ thuần với cú pháp `**đậm**`
@@ -127,5 +126,4 @@ Mấy việc chỉ chủ shop làm được:
 
 - [ ] Ảnh thật 5 góc từng cây, cộng ảnh cận mọi khuyết điểm
 - [ ] Cân từng cây, ghi số vào
-- [ ] Bảng giá dịch vụ đúng giá đang lấy
 - [ ] Hotline, số Zalo, địa chỉ, giờ mở cửa → `/admin/noi-dung`

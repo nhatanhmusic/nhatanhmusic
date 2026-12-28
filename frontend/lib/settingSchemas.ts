@@ -10,7 +10,7 @@ export type Field =
   | { kind: 'text'; key: string; label: string; hint?: string; placeholder?: string }
   | { kind: 'textarea'; key: string; label: string; hint?: string }
   /** Một nhóm ô con, hiện thành khung có tiêu đề. */
-  | { kind: 'group'; key: string; label: string; hint?: string; /** Ô con nằm thẳng trong khối cha, không lồng thêm một tầng. */ flat?: boolean; fields: Field[] }
+  | { kind: 'group'; key: string; label: string; /** Ô con nằm thẳng trong khối cha, không lồng thêm một tầng. */ flat?: boolean; hint?: string; fields: Field[] }
   | { kind: 'number'; key: string; label: string; hint?: string }
   | { kind: 'boolean'; key: string; label: string }
   | { kind: 'select'; key: string; label: string; options: { value: string; label: string }[] }
@@ -53,6 +53,7 @@ export const SCHEMAS: Record<string, SettingSchema> = {
   home_hero: {
     shape: 'object',
     fields: [
+      { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ phía trên' },
       { kind: 'text', key: 'titleLine1', label: 'Tiêu đề — dòng 1' },
       { kind: 'text', key: 'titleLine2', label: 'Tiêu đề — dòng 2' },
       {
@@ -63,10 +64,9 @@ export const SCHEMAS: Record<string, SettingSchema> = {
       },
       { kind: 'text', key: 'primaryLabel', label: 'Nút chính — chữ' },
       { kind: 'text', key: 'primaryHref', label: 'Nút chính — đường dẫn' },
-      { kind: 'text', key: 'secondaryLabel', label: 'Nút phụ — chữ' },
+      { kind: 'text', key: 'secondaryLabel', label: 'Nút phụ — chữ', hint: 'Để trống thì không hiện nút phụ.' },
       { kind: 'text', key: 'secondaryHref', label: 'Nút phụ — đường dẫn' },
-      { kind: 'text', key: 'eyebrow', label: 'Dòng tóm tắt shop làm gì', hint: 'Hiện dưới hai nút.' },
-      { kind: 'text', key: 'photoBadge', label: 'Dòng chữ trên ảnh cây mới nhất' },
+      { kind: 'text', key: 'photoBadge', label: 'Nhãn trên ảnh' },
       {
         kind: 'objectList',
         key: 'stats',
@@ -80,48 +80,20 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     ],
   },
 
+  collaborator: {
+    shape: 'object',
+    fields: [
+      { kind: 'text', key: 'navLabel', label: 'Chữ trên nút ở menu', hint: 'Để trống thì ẩn nút.' },
+      { kind: 'text', key: 'eyebrow', label: 'Trang mở ra — nhãn nhỏ' },
+      { kind: 'text', key: 'title', label: 'Trang mở ra — tiêu đề' },
+      { kind: 'textarea', key: 'body', label: 'Trang mở ra — nội dung' },
+    ],
+  },
+
   grade_meanings: {
     shape: 'map',
     multiline: true,
     entries: GRADE_ORDER.map((grade) => ({ key: grade, label: GRADE_LABEL[grade] })),
-  },
-
-  service_tiers: {
-    shape: 'objectList',
-    itemNoun: 'gói dịch vụ',
-    titleKey: 'name',
-    fields: [
-      { kind: 'text', key: 'name', label: 'Tên gói' },
-      { kind: 'number', key: 'priceVnd', label: 'Giá (đồng)', hint: 'Số nguyên, không dấu chấm.' },
-      { kind: 'boolean', key: 'priceFrom', label: 'Hiện chữ "từ" trước giá' },
-      { kind: 'text', key: 'duration', label: 'Thời gian làm' },
-      { kind: 'stringList', key: 'includes', label: 'Gồm những gì' },
-      { kind: 'text', key: 'note', label: 'Ghi chú cuối thẻ' },
-      { kind: 'boolean', key: 'featured', label: 'Đánh dấu "Được chọn nhiều nhất"' },
-    ],
-  },
-
-  sell_steps: {
-    shape: 'objectList',
-    itemNoun: 'bước',
-    titleKey: 'title',
-    fields: [
-      { kind: 'text', key: 'title', label: 'Tiêu đề bước' },
-      { kind: 'textarea', key: 'body', label: 'Mô tả' },
-    ],
-  },
-
-  courses: {
-    shape: 'objectList',
-    itemNoun: 'khóa học',
-    titleKey: 'name',
-    fields: [
-      { kind: 'text', key: 'tag', label: 'Nhãn' },
-      { kind: 'text', key: 'name', label: 'Tên khóa' },
-      { kind: 'textarea', key: 'body', label: 'Mô tả' },
-      { kind: 'text', key: 'meta', label: 'Dòng thông tin', placeholder: '90 phút/buổi · Tối đa 6 học viên' },
-      { kind: 'number', key: 'priceVnd', label: 'Học phí (đồng)' },
-    ],
   },
 
   reviews: {
@@ -132,7 +104,7 @@ export const SCHEMAS: Record<string, SettingSchema> = {
       { kind: 'number', key: 'rating', label: 'Số sao (1–5)' },
       { kind: 'textarea', key: 'body', label: 'Nội dung đánh giá', hint: 'Chỉ đăng đánh giá thật, xin phép khách trước.' },
       { kind: 'text', key: 'name', label: 'Tên khách' },
-      { kind: 'text', key: 'meta', label: 'Ghi chú', placeholder: 'Setup Stratocaster · 08/2026' },
+      { kind: 'text', key: 'meta', label: 'Ghi chú', placeholder: 'Mua Yamaha Pacifica · 08/2026' },
     ],
   },
 
@@ -167,35 +139,24 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     fields: [
       section('brands', 'Mua theo hãng', [
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
+        { kind: 'text', key: 'linkLabel', label: 'Chữ link', hint: '{count} = số hãng' },
       ]),
       section('newest', 'Đàn mới về', [
+        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'text', key: 'linkLabel', label: 'Chữ link', hint: '{count} = số cây' },
         { kind: 'text', key: 'emptyTitle', label: 'Khi chưa có cây nào — tiêu đề' },
         { kind: 'text', key: 'emptyBody', label: 'Khi chưa có cây nào — mô tả' },
       ]),
       section('grades', 'Thang tình trạng (khối xanh)', [
+        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'body', label: 'Đoạn dẫn' },
         { kind: 'textarea', key: 'footnote', label: 'Dòng ghi chú dưới cùng' },
         { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
       ]),
-      section('services', 'Dịch vụ setup', [
-        { kind: 'text', key: 'title', label: 'Tiêu đề' },
-        { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
-        { kind: 'text', key: 'featuredTag', label: 'Nhãn gói nổi bật' },
-        { kind: 'stringList', key: 'trustLines', label: 'Ba dòng cam kết dưới bảng giá' },
-      ]),
-      section('sell', 'Bán đàn cho shop', [
-        { kind: 'text', key: 'title', label: 'Tiêu đề' },
-        { kind: 'textarea', key: 'body', label: 'Đoạn dẫn' },
-        { kind: 'text', key: 'primaryLabel', label: 'Nút chính' },
-      ]),
-      section('courses', 'Khóa học', [
-        { kind: 'text', key: 'title', label: 'Tiêu đề' },
-        { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
-      ]),
       section('reviews', 'Đánh giá', [
+        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
       ]),
     ],
@@ -226,17 +187,21 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         { kind: 'textarea', key: 'reservedBody', label: 'Đang giữ chỗ — mô tả', hint: '{phone} = hotline' },
       ]),
       flatSection('flaws', 'Khối khuyết điểm', [
+        { kind: 'text', key: 'flawsEyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'flawsTitle', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'flawsBody', label: 'Đoạn dẫn' },
         { kind: 'text', key: 'flawsNone', label: 'Khi không có khuyết điểm' },
       ]),
       flatSection('inspection', 'Khối kiểm tra 32 điểm', [
+        { kind: 'text', key: 'inspectionEyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'inspectionTitle', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'inspectionBody', label: 'Đoạn dẫn' },
       ]),
       flatSection('more', 'Phần dưới', [
         { kind: 'text', key: 'descriptionTitle', label: 'Tiêu đề "Mô tả"' },
         { kind: 'text', key: 'specsTitle', label: 'Tiêu đề "Thông số"' },
+        { kind: 'text', key: 'relatedEyebrow', label: 'Cây tương tự — nhãn nhỏ' },
+        { kind: 'text', key: 'relatedEyebrowSold', label: 'Cây tương tự — nhãn khi đã bán' },
         { kind: 'text', key: 'relatedTitle', label: 'Cây tương tự — tiêu đề' },
         { kind: 'text', key: 'relatedLinkLabel', label: 'Cây tương tự — chữ link' },
       ]),
@@ -276,15 +241,12 @@ export const SCHEMAS: Record<string, SettingSchema> = {
       { kind: 'text', key: 'contactTitle', label: 'Tiêu đề ô liên hệ' },
       { kind: 'text', key: 'backLabel', label: 'Chữ nút quay lại' },
       ...[
-        ['dich-vu', 'Trang Setup & sửa chữa'],
-        ['khoa-hoc', 'Trang Khóa học'],
-        ['ban-dan', 'Trang Bán đàn cho shop'],
         ['thang-tinh-trang', 'Trang Thang tình trạng'],
         ['bao-hanh', 'Trang Bảo hành & đổi trả'],
         ['chinh-sach-bao-mat', 'Trang Chính sách bảo mật'],
       ].map(([slug, label]) =>
         section(slug, label, [
-          { kind: 'text', key: 'eyebrow', label: 'Tên ngắn trong tin nhắn Zalo' },
+          { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
           { kind: 'text', key: 'title', label: 'Tiêu đề' },
           { kind: 'textarea', key: 'body', label: 'Nội dung' },
         ]),

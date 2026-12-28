@@ -9,13 +9,12 @@ import type { SettingView } from '@/lib/types';
 
 type Obj = Record<string, unknown>;
 
+const isFlat = (f: Field) => f.kind === 'group' && f.flat === true;
+
 /** Sửa một ô trong một đối tượng mà không đụng vào bản gốc. */
 function withKey(obj: Obj, key: string, value: unknown): Obj {
   return { ...obj, [key]: value };
 }
-
-/** Nhóm chỉ để gom ô cho dễ nhìn, dữ liệu vẫn nằm phẳng trong khối. */
-const isFlat = (f: Field) => f.kind === 'group' && f.flat === true;
 
 function FieldInput({
   field,
@@ -60,7 +59,7 @@ function FieldInput({
           style={{ alignSelf: 'flex-start' }}
           onClick={() => onChange([...list, ''])}
         >
-          Thêm dòng
+          + Thêm dòng
         </button>
       </div>
     );
@@ -74,7 +73,8 @@ function FieldInput({
         {list.map((row, i) => (
           <div
             key={i}
-            className="sub-panel"
+            className="card"
+            style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}
           >
             {field.fields.map((sub) => (
               <FieldInput
@@ -94,7 +94,7 @@ function FieldInput({
               style={{ alignSelf: 'flex-start' }}
               onClick={() => onChange(list.filter((_, j) => j !== i))}
             >
-              Xóa mục này
+              ✕ Xóa mục này
             </button>
           </div>
         ))}
@@ -104,7 +104,7 @@ function FieldInput({
           style={{ alignSelf: 'flex-start' }}
           onClick={() => onChange([...list, {}])}
         >
-          Thêm mục
+          + Thêm mục
         </button>
       </div>
     );
@@ -148,8 +148,18 @@ function FieldInput({
   if (field.kind === 'group') {
     const obj = (value ?? {}) as Obj;
     return (
-      <fieldset className="sub-panel">
-        <legend>
+      <fieldset
+        style={{
+          border: '1px solid var(--color-line)',
+          borderRadius: 'var(--radius-md)',
+          padding: '14px 16px 18px',
+          margin: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <legend style={{ padding: '0 6px', fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--color-green-dark)' }}>
           {field.label}
         </legend>
         {field.hint && <span className="field-hint">{field.hint}</span>}
@@ -309,14 +319,16 @@ export function SettingBlock({ setting }: { setting: SettingView }) {
   }
 
   return (
-    <details className="card setting">
-      <summary>
-        <span>
-          {setting.label}
-          {setting.description && <small>{setting.description}</small>}
-        </span>
-      </summary>
-      <div className="panel">
+    <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div>
+        <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>{setting.label}</h2>
+        {setting.description && (
+          <p className="field-hint" style={{ paddingTop: 4 }}>
+            {setting.description}
+          </p>
+        )}
+      </div>
+
       {schema ? (
         <SchemaForm schema={schema} value={value} onChange={setValue} />
       ) : (
@@ -327,13 +339,12 @@ export function SettingBlock({ setting }: { setting: SettingView }) {
         <div className={`notice${status.ok ? ' notice-ok' : ''}`}>{status.message}</div>
       )}
 
-      <div className="btn-row">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <button type="button" className="btn btn-sm" onClick={save} disabled={busy || !dirty}>
-          {busy ? 'Đang lưu…' : 'Lưu'}
+          {busy ? 'Đang lưu…' : 'Lưu khối này'}
         </button>
         {dirty && <span className="field-hint">Có thay đổi chưa lưu.</span>}
       </div>
-      </div>
-    </details>
+    </section>
   );
 }

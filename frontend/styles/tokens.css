@@ -1,77 +1,96 @@
-/* Nhật Anh Music — design tokens. Màu lấy từ logo: xanh rêu, đen, trắng.
-   Vàng gỗ maple là màu nhấn DUY NHẤT, chỉ dành cho nút của việc chính.
-   Mọi màu, cỡ chữ, khoảng cách lấy từ đây, không viết thẳng vào trang. */
+/* Nhật Anh Music Gear & Service — design tokens
+   Lấy từ logo. Đặt file này vào frontend/styles/tokens.css và import ở layout gốc.
+   Mọi màu, cỡ chữ, khoảng cách trong giao diện đều lấy từ đây, không hard-code. */
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bitter:wght@500;600;700&display=swap');
 
 :root {
   /* ── Màu thương hiệu ───────────────────────────── */
-  --color-green:        #1F3D2B;
-  --color-green-dark:   #14281C;
-  --color-green-mid:    #2F6245;
-  --color-green-light:  #A9BFB0;  /* chữ phụ trên nền xanh */
-  --color-maple:        #F4BE3F;
-  --color-maple-dark:   #E5AB22;  /* rê chuột */
+  --color-green:        #1F3D2B;  /* xanh rêu logo — nút chính, tiêu đề, viền nhấn */
+  --color-green-dark:   #16291D;  /* footer, sidebar quản trị, thanh tiện ích */
+  --color-green-mid:    #2F5A40;  /* chữ phụ trên nền sáng, cột biểu đồ */
+  --color-green-light:  #8AA893;  /* chữ mờ trên nền xanh đậm */
+  --color-brass:        #9C6B2F;  /* nhấn: CTA phụ, nhãn hãng, link hover */
 
-  /* ── Nền & bề mặt: tách nhau bằng sắc độ, không bằng viền ── */
-  --color-ground:       #F4F6F2;
-  --color-surface:      #FFFFFF;
-  --color-tone:         #E6EBE3;
+  /* ── Nền & bề mặt ──────────────────────────────── */
+  --color-cream:        #F5F1E6;  /* nền trang */
+  --color-paper:        #FCFAF3;  /* nền thẻ, ô nhập */
+  --color-cream-2:      #EFEBDD;  /* dải cam kết, nền chìm */
+  --color-brass-bg:     #FCF7EC;  /* nền khối nhấn màu đồng */
 
-  /* ── Đường kẻ: chỉ dùng cho ô nhập và bảng ─────── */
-  --color-line:         #DCE2D9;
-  --color-line-input:   #BAC4B9;
+  /* ── Đường kẻ ──────────────────────────────────── */
+  --color-line:         #DED7C4;  /* viền thẻ, viền dưới header */
+  --color-line-soft:    #EAE4D5;  /* kẻ ngăn trong thẻ */
+  --color-line-input:   #C9C0A8;  /* viền ô nhập */
 
   /* ── Chữ ───────────────────────────────────────── */
-  --color-ink:          #111A14;
-  --color-ink-2:        #2D3830;
-  --color-muted:        #55625A;
-  --color-on-green:     #F4F6F2;
+  --color-ink:          #18241C;  /* chữ chính */
+  --color-ink-2:        #3C463E;  /* chữ nội dung dài */
+  --color-muted:        #5E6B60;  /* chữ phụ */
+  --color-muted-2:      #8B9188;  /* nhãn, chú thích, placeholder */
 
   /* ── Trạng thái ────────────────────────────────── */
-  --color-danger:       #B23424;
-  --color-success:      #2A7A4C;
+  --color-danger:       #B33A28;
+  --color-danger-dark:  #8C3A2B;
+  --color-success:      #2F7A50;
 
-  /* ── Mức tình trạng đàn (6 mức) ────────────────── */
-  --grade-new-bg:   #1F3D2B;  --grade-new-fg:   #FFFFFF;
-  --grade-mint-bg:  #3F7A58;  --grade-mint-fg:  #FFFFFF;
-  --grade-exc-bg:   #BFD9C7;  --grade-exc-fg:   #14281C;
-  --grade-vg-bg:    #F8DD94;  --grade-vg-fg:    #3D2D00;
-  --grade-good-bg:  #E3DFD0;  --grade-good-fg:  #37342A;
-  --grade-fair-bg:  #F3CFC8;  --grade-fair-fg:  #6B1C11;
+  /* ── Mức tình trạng đàn (6 mức, đã kiểm tra mù màu) ── */
+  --grade-new-bg:   #1F3D2B;  --grade-new-fg:   #F5F1E6;  /* Mới 100% */
+  --grade-mint-bg:  #DFEDE3;  --grade-mint-fg:  #245C3B;  /* Như mới  */
+  --grade-exc-bg:   #E9F0E9;  --grade-exc-fg:   #2F5A40;  /* Rất tốt  */
+  --grade-vg-bg:    #F5E9D3;  --grade-vg-fg:    #8A5F1E;  /* Tốt      */
+  --grade-good-bg:  #EDE7D7;  --grade-good-fg:  #5E6B60;  /* Khá      */
+  --grade-fair-bg:  #F7E2DE;  --grade-fair-fg:  #8C2F20;  /* Cần sửa  */
+
+  /* ── Màu biểu đồ trang quản trị ────────────────── */
+  --chart-1: #2F7A50;  /* bán đàn & gear */
+  --chart-2: #B8791A;  /* dịch vụ setup  */
+  --chart-3: #0E6E9E;  /* khóa học       */
+  --chart-4: #B33A28;  /* phụ kiện, cảnh báo */
 
   /* ── Chữ ───────────────────────────────────────── */
-  --font-display: var(--font-bricolage), system-ui, sans-serif;
-  --font-body:    var(--font-vietnam), system-ui, sans-serif;
+  --font-display: 'Bitter', Georgia, serif;          /* tiêu đề, số tiền */
+  --font-body:    'Be Vietnam Pro', system-ui, sans-serif;
 
-  --text-xs:   13px;
-  --text-sm:   14px;
-  --text-base: 15px;
-  --text-md:   16px;
-  --text-lg:   19px;
-  --h4:        18px;
-  --h3:        22px;
-  --h2:        clamp(30px, 3.4vw, 46px);
-  --h1:        clamp(30px, 4vw, 58px);
-  --h1-page:   clamp(32px, 4.4vw, 60px);
+  --text-xs:   11.5px;   /* nhãn viết hoa, chú thích */
+  --text-sm:   13px;
+  --text-base: 14.5px;
+  --text-md:   15.5px;
+  --text-lg:   17.5px;
+  --h4:        16px;
+  --h3:        20px;
+  --h2:        33px;
+  --h1:        54px;     /* hero trang chủ */
+  --h1-page:   38px;     /* tiêu đề trang trong */
 
+  --tracking-eyebrow: .2em;   /* nhãn viết hoa nhỏ */
   --leading-body: 1.55;
-  --leading-head: 1.08;
+  --leading-head: 1.2;
 
   /* ── Khoảng cách ───────────────────────────────── */
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
   --sp-13: 52px; --sp-16: 64px;
-  --section: clamp(72px, 9vw, 132px);
 
-  --container: 1400px;
-  --container-pad: clamp(16px, 3vw, 40px);
+  --container: 1300px;       /* bề rộng tối đa nội dung */
+  --container-pad: 40px;     /* lề trái phải desktop */
+  --container-pad-mobile: 16px;
 
-  /* ── Bo góc: nút và nhãn tròn hẳn, ảnh vuông ───── */
-  --radius: 8px;
-  --radius-pill: 999px;
+  /* ── Bo góc & viền ─────────────────────────────── */
+  --radius-sm: 2px;   /* nhãn, chip trạng thái */
+  --radius:    3px;   /* nút, ô nhập */
+  --radius-md: 4px;   /* thẻ, khối lớn */
+  --radius-pill: 20px;
 
   /* ── Kích thước điều khiển ─────────────────────── */
-  --control-h: 48px;
-  --tap-min:   44px;   /* KHÔNG nhỏ hơn con số này trên điện thoại */
+  --control-h:    48px;   /* ô nhập, nút thường */
+  --control-h-lg: 52px;   /* nút CTA chính */
+  --control-h-sm: 42px;   /* nút trong thanh công cụ */
+  --tap-min:      44px;   /* KHÔNG nhỏ hơn con số này trên mobile */
+}
 
-  --ease: cubic-bezier(.2, .7, .2, 1);
+/* Nền thẻ có hoa văn dùng cho ô chờ ảnh trong bản thiết kế.
+   Khi có ảnh thật thì bỏ hẳn class này đi. */
+.photo-placeholder {
+  background: repeating-linear-gradient(135deg, #EFEADB 0 10px, #E8E2D1 10px 20px);
 }

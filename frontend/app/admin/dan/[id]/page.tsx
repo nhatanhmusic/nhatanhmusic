@@ -53,11 +53,11 @@ function EditItem() {
           <StatusPill status={item.card.status} />
           {item.card.status !== 'DRAFT' && (
             <Link href={`/dan/${item.card.slug}`} className="btn btn-alt btn-sm" target="_blank">
-              Xem trang khách
+              Xem trang khách ↗
             </Link>
           )}
           <Link href="/admin/dan" className="btn btn-alt btn-sm">
-            Về kho
+            ← Về kho
           </Link>
         </>
       }
@@ -69,12 +69,10 @@ function EditItem() {
               ? 'Đã lưu nháp, khách chưa thấy.'
               : 'Đã lưu. Trang chủ cập nhật sau khoảng một phút.'}
           </b>
-          <Link href="/admin/dan/moi" className="link">
-            Thêm sản phẩm khác
-          </Link>
+          <Link href="/admin/dan/moi">+ Thêm sản phẩm khác</Link>
         </div>
       )}
-      <div className="item-edit">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-6)' }}>
         <ItemForm
           key={saves}
           existing={item}

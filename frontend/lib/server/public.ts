@@ -49,8 +49,12 @@ export const getCategories = cache(
   unstable_cache(() => withDb(allCategories), ['categories'], { revalidate: CATALOG_SECONDS }),
 );
 
-export const getSettings: () => Promise<SiteSettings> = cache(
-  unstable_cache(async () => mergeSettings(await withDb(settingValues)), ['settings'], {
-    revalidate: SETTINGS_SECONDS,
-  }),
-);
+const storedSettings = unstable_cache(() => withDb(settingValues), ['settings'], {
+  revalidate: SETTINGS_SECONDS,
+});
+
+/**
+ * Ghép giá trị mặc định SAU khi đọc bộ nhớ tạm: bản nhớ từ lần build trước có thể
+ * chưa có khối mới thêm, ghép bên trong thì trang vỡ vì thiếu khối đó.
+ */
+export const getSettings: () => Promise<SiteSettings> = cache(async () => mergeSettings(await storedSettings()));

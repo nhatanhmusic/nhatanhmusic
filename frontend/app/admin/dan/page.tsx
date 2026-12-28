@@ -61,11 +61,11 @@ export default function AdminInventoryPage() {
       subtitle={`${total} cây trong kho`}
       actions={
         <Link href="/admin/dan/moi" className="btn btn-sm">
-          Thêm sản phẩm
+          + Thêm sản phẩm
         </Link>
       }
     >
-      <div className="admin-filters">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', paddingBottom: 'var(--sp-5)' }}>
         {STATUSES.map((s) => (
           <button
             key={s}
@@ -77,9 +77,11 @@ export default function AdminInventoryPage() {
             {s === 'ALL' ? 'Tất cả' : STATUS_LABEL[s]}
           </button>
         ))}
+        <div style={{ flexGrow: 1 }} />
         <input
           className="input"
-          placeholder="Tìm theo tên, SKU, serial…"
+          style={{ width: 260, height: 42 }}
+          placeholder="Tìm theo tên, mã, số serial…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           aria-label="Tìm trong kho"
@@ -93,16 +95,16 @@ export default function AdminInventoryPage() {
       ) : items.length === 0 ? (
         <div className="empty">
           <b>Không có cây nào khớp.</b>
-          <span>Đổi bộ lọc hoặc thêm cây mới.</span>
+          <span style={{ color: 'var(--color-muted)' }}>Đổi bộ lọc hoặc thêm cây mới.</span>
         </div>
       ) : (
-        <div className="table-wrap">
+        <div style={{ overflowX: 'auto' }}>
         <table className="data-table stock-table">
           <thead>
             <tr>
               <th>Ảnh</th>
               <th>Tên</th>
-              <th className="wide-only">Hãng</th>
+              <th>Hãng</th>
               <th>Giá</th>
               <th>Trạng thái</th>
               <th />
@@ -112,16 +114,16 @@ export default function AdminInventoryPage() {
             {items.map((item) => (
               <tr key={item.id}>
                 <td>
-                  <div className="thumb">
+                  <div className="media" style={{ width: 56, height: 56, borderRadius: 'var(--radius)' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.mainPhotoUrl ?? '/media/placeholder/item.webp'} alt="" />
+                    <img src={item.mainPhotoUrl ?? '/media/placeholder/main-1.webp'} alt="" />
                   </div>
                 </td>
                 <td>
                   <Link href={`/admin/dan/${item.id}`}>{item.title}</Link>
                   <div className="field-hint">{item.sku}</div>
                 </td>
-                <td className="wide-only">{item.brandName ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{item.brandName ?? '—'}</td>
                 <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatVnd(item.priceVnd)}</td>
                 <td>
                   <StatusPill status={item.status} />
@@ -131,12 +133,13 @@ export default function AdminInventoryPage() {
                     <button
                       type="button"
                       className="pill"
+                      style={{ marginRight: 8 }}
                       onClick={() => publish(item)}
                     >
                       Lên kệ
                     </button>
                   )}
-                  <Link href={`/admin/dan/${item.id}`} className="link">
+                  <Link href={`/admin/dan/${item.id}`} className="pill">
                     Sửa
                   </Link>
                 </td>

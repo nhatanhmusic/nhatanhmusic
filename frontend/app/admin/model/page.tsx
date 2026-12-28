@@ -149,8 +149,8 @@ export default function ModelsPage() {
       {error && <div className="notice" style={{ marginBottom: 'var(--sp-5)' }}>{error}</div>}
 
       {editing ? (
-        <div className="card panel" style={{ maxWidth: 780 }}>
-          <h2>
+        <div className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 760 }}>
+          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>
             {draft.id ? 'Sửa model' : 'Model mới'}
           </h2>
 
@@ -310,7 +310,7 @@ export default function ModelsPage() {
       ) : models.length === 0 ? (
         <div className="empty">
           <b>Chưa có model nào.</b>
-          <span>
+          <span style={{ color: 'var(--color-muted)' }}>
             Tạo model trước, rồi mới thêm được từng cây đàn vào kho.
           </span>
           <button type="button" className="btn btn-sm" onClick={startNew}>
@@ -318,7 +318,6 @@ export default function ModelsPage() {
           </button>
         </div>
       ) : (
-        <div className="table-wrap">
         <table className="data-table">
           <thead>
             <tr>
@@ -338,17 +337,17 @@ export default function ModelsPage() {
                 <td>{m.brandName ?? '—'}</td>
                 <td>
                   {m.unique ? (
-                    <span className="tag">Nhạc cụ</span>
+                    <span className="tag tag-green">Nhạc cụ</span>
                   ) : (
-                    <span className="tag tag-maple">
+                    <span className="tag tag-brass">
                       Phụ kiện · tồn {m.stockQuantity ?? 0}
                       {m.listPriceVnd ? ` · ${formatVnd(m.listPriceVnd)}` : ''}
                     </span>
                   )}
                 </td>
-                <td>{m.itemCount}</td>
-                <td className="actions">
-                  <button type="button" className="pill" onClick={() => startEdit(m)}>
+                <td style={{ textAlign: 'center' }}>{m.itemCount}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <button type="button" className="pill" style={{ marginRight: 6 }} onClick={() => startEdit(m)}>
                     Sửa
                   </button>
                   <button
@@ -365,7 +364,6 @@ export default function ModelsPage() {
             ))}
           </tbody>
         </table>
-        </div>
       )}
     </AdminShell>
   );

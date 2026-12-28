@@ -53,10 +53,18 @@ export function LoginForm() {
     <form
       onSubmit={submit}
       className="card"
+      style={{
+        padding: 32,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 18,
+        width: 420,
+        maxWidth: '100%',
+      }}
     >
-      <div>
-        <h1>Khu vực dành cho admin</h1>
-        <p className="muted">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 700 }}>Khu vực dành cho admin</h1>
+        <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
           Chỉ chủ shop đăng nhập ở đây. Khách xem đàn không cần tài khoản.
         </p>
       </div>
