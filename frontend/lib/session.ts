@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { UserRole } from './types';
 
 /**
- * Phiên đăng nhập — dùng chung cho cả khách và nhân viên (một trang /dang-nhap).
+ * Phiên đăng nhập của chủ shop và nhân viên. Khách không có tài khoản.
  *
  * Token nằm trong cookie để middleware Next.js chặn được /admin ở đầu frontend.
  * Đó mới là một nửa: nửa còn lại là requireStaff ở lib/server/auth.ts — chặn mỗi middleware
@@ -60,11 +60,6 @@ export function clearSession() {
   } catch {
     /* bỏ qua */
   }
-}
-
-/** Đăng nhập xong thì đi đâu: nhân viên vào quản trị, khách về trang chủ. */
-export function landingFor(role: UserRole): string {
-  return STAFF_ROLES.includes(role) ? '/admin' : '/';
 }
 
 export function useSession() {

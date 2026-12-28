@@ -4,12 +4,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ApiRequestError, authApi } from '@/lib/api';
-import { STAFF_ROLES, landingFor, saveSession } from '@/lib/session';
+import { STAFF_ROLES, saveSession } from '@/lib/session';
 import type { UserRole } from '@/lib/types';
 
 /**
- * Mot trang dang nhap cho tat ca — khach va nhan vien dung chung.
- * Vao dung cho nao la do vai tro quyet dinh, khong phai do URL.
+ * Chỉ dành cho chủ shop và nhân viên. Khách xem đàn rồi nhắn Zalo, không có tài khoản.
  */
 export function LoginForm() {
   const router = useRouter();
@@ -30,17 +29,15 @@ export function LoginForm() {
     try {
       const res = await authApi.login(email, password);
       const role = res.role as UserRole;
-      saveSession(res.accessToken, res.expiresIn, res.fullName, role);
-
-      // `next` chỉ dùng lại được nếu vai trò thật sự vào được chỗ đó.
-      const wantsAdmin = next?.startsWith('/admin');
-      if (wantsAdmin && !STAFF_ROLES.includes(role)) {
-        setError('Tài khoản này là tài khoản khách, không vào được trang quản trị.');
+      if (!STAFF_ROLES.includes(role)) {
+        setError('Tài khoản này không có quyền vào trang quản trị.');
         setBusy(false);
         return;
       }
+      saveSession(res.accessToken, res.expiresIn, res.fullName, role);
 
-      router.replace(next ?? landingFor(role));
+      // `next` lấy từ URL nên chỉ nhận đường dẫn trong trang quản trị.
+      router.replace(next && /^\/admin(\/|\?|$)/.test(next) ? next : '/admin');
       router.refresh();
     } catch (err) {
       setError(
@@ -66,11 +63,10 @@ export function LoginForm() {
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span className="eyebrow">Tài khoản</span>
-        <h1 style={{ fontSize: 26, fontWeight: 700 }}>Đăng nhập</h1>
+        <span className="eyebrow">Dành cho chủ shop</span>
+        <h1 style={{ fontSize: 26, fontWeight: 700 }}>Đăng nhập quản trị</h1>
         <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
-          Bạn <b>không cần tài khoản</b> để mua đàn, đặt lịch sửa hay gửi đàn ký gửi. Tài khoản chỉ
-          dùng để theo dõi đàn và xem lại lịch sử đơn.
+          Khách mua đàn <b>không cần đăng nhập</b> — chọn đàn rồi bấm nhắn Zalo cho shop.
         </p>
       </div>
 
@@ -104,25 +100,6 @@ export function LoginForm() {
       <button className="btn" type="submit" disabled={busy}>
         {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </button>
-
-      <div
-        style={{
-          borderTop: '1px solid var(--color-line-soft)',
-          paddingTop: 14,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 4,
-        }}
-      >
-        <span className="field-hint">
-          <b>Tài khoản có sẵn khi chạy local</b>
-        </span>
-        <span className="field-hint">Nhân viên: admin@nhatanh.vn / admin123</span>
-        <span className="field-hint">Khách: khach@nhatanh.vn / khach123</span>
-        <span className="field-hint" style={{ paddingTop: 6 }}>
-          Đổi bằng biến môi trường ADMIN_PASSWORD trước khi lên thật.
-        </span>
-      </div>
 
       <Link href="/dan" style={{ fontSize: 'var(--text-base)', fontWeight: 600 }}>
         ← Về xem đàn đang có

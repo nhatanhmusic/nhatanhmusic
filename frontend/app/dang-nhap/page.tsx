@@ -4,8 +4,8 @@ import { LoginForm } from '@/components/auth/LoginForm';
 import { SiteFooter, SiteHeader, UtilityBar } from '@/components/ui/SiteChrome';
 
 export const metadata: Metadata = {
-  title: 'Đăng nhập',
-  description: 'Đăng nhập để theo dõi đàn và xem lại lịch sử đơn. Mua hàng thì không cần tài khoản.',
+  title: 'Đăng nhập quản trị',
+  description: 'Dành cho chủ shop. Khách mua đàn không cần đăng nhập.',
 };
 
 export default function LoginPage() {
