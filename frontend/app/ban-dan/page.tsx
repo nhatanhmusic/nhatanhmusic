@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
-import { ComingSoon, placeholderTitle } from '@/components/ui/ComingSoon';
+import { InfoPage, infoTitle } from '@/components/site/InfoPage';
+import { SellSection } from '@/components/site/Sections';
 
 const SLUG = 'ban-dan';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: await placeholderTitle(SLUG) };
+  return { title: await infoTitle(SLUG) };
 }
 
 export default function Page() {
-  return <ComingSoon slug={SLUG} />;
+  return <InfoPage slug={SLUG} Section={SellSection} />;
 }

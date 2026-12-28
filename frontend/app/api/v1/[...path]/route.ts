@@ -1,4 +1,4 @@
-import { changeItemStatus, deleteInspection, deleteItem, modelOptions, saveInspection, saveItem } from '@/lib/server/admin-items';
+import { changeItemStatus, deleteInspection, deleteItem, saveInspection, saveItem } from '@/lib/server/admin-items';
 import {
   brandRows,
   categoryRows,
@@ -73,7 +73,6 @@ const ROUTES: Record<string, Handler> = {
   'GET admin/inspection-template': () => INSPECTION_POINTS,
   'GET admin/media/status': () => mediaStatus(),
 
-  'GET admin/product-models': () => modelOptions(),
   'GET admin/models': () => modelRows(),
   'POST admin/models': async (c) => saveModel(null, await c.body()),
   'PUT admin/models/:id': async (c) => saveModel(c.id(), await c.body()),

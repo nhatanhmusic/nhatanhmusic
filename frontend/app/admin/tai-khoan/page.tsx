@@ -46,16 +46,15 @@ export default function AccountPage() {
   }
 
   return (
-    <AdminShell title="Tài khoản" subtitle={session.fullName ?? ''}>
+    <AdminShell title="Đổi mật khẩu" subtitle={session.fullName ?? ''}>
       <form
         onSubmit={submit}
-        className="card"
-        style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 460 }}
+        className="card panel"
+        style={{ maxWidth: 480 }}
       >
         <div>
-          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Đổi mật khẩu</h2>
-          <p className="field-hint" style={{ paddingTop: 4 }}>
-            Đổi ngay sau lần đăng nhập đầu tiên. Đừng dùng lại mật khẩu của Zalo hay email.
+          <p className="field-hint">
+            Đừng dùng lại mật khẩu của Zalo hay email.
           </p>
         </div>
 

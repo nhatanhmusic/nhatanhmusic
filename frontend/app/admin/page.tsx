@@ -59,48 +59,30 @@ export default function AdminOverviewPage() {
       subtitle={today}
       actions={
         <Link href="/admin/dan/moi" className="btn btn-sm">
-          + Thêm cây đàn
+          Thêm sản phẩm
         </Link>
       }
     >
       {error && <div className="notice" style={{ marginBottom: 'var(--sp-5)' }}>{error}</div>}
 
-      <div className="grid-4" style={{ marginBottom: 'var(--sp-6)' }}>
+      <div className="admin-stats">
         {[
-          ['Đang bán', counts.AVAILABLE, 'cây đang hiện trên web'],
-          ['Đang giữ chỗ', counts.RESERVED, 'chờ khách chốt'],
-          ['Nháp chưa lên kệ', counts.DRAFT, 'thiếu ảnh hoặc chưa kiểm tra'],
-          ['Giá trị hàng tồn', formatVnd(stockValue), 'tổng giá đang bán + giữ chỗ'],
-        ].map(([label, value, hint]) => (
-          <div className="kpi-tile" key={String(label)}>
-            <span
-              style={{
-                fontSize: 12,
-                letterSpacing: '.1em',
-                textTransform: 'uppercase',
-                fontWeight: 600,
-                color: 'var(--color-muted-2)',
-              }}
-            >
-              {label}
-            </span>
-            <span className="kpi-value">{loading ? '…' : value}</span>
-            <span className="kpi-label">{hint}</span>
+          ['Đang bán', counts.AVAILABLE],
+          ['Đang giữ chỗ', counts.RESERVED],
+          ['Nháp, khách chưa thấy', counts.DRAFT],
+          ['Tổng giá hàng đang có', formatVnd(stockValue)],
+        ].map(([label, value]) => (
+          <div className="card" key={label}>
+            <b>{loading ? '…' : value}</b>
+            <span>{label}</span>
           </div>
         ))}
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingBottom: 'var(--sp-3)',
-        }}
-      >
-        <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Cây vừa cập nhật</h2>
-        <Link href="/admin/dan" style={{ fontSize: 'var(--text-base)', fontWeight: 600 }}>
-          Toàn bộ kho →
+      <div className="admin-head">
+        <h2>Vừa cập nhật</h2>
+        <Link href="/admin/dan" className="link">
+          Toàn bộ kho
         </Link>
       </div>
 
@@ -109,41 +91,40 @@ export default function AdminOverviewPage() {
       ) : recent.length === 0 ? (
         <div className="empty">
           <b>Kho còn trống.</b>
-          <span style={{ color: 'var(--color-muted)' }}>
-            Thêm cây đàn đầu tiên: ảnh 5 góc, cân nặng, và danh sách khuyết điểm.
+          <span>
+            Chọn ảnh, điền tên, hãng, giá rồi bấm đăng.
           </span>
           <Link href="/admin/dan/moi" className="btn btn-sm">
-            Thêm cây đàn
+            Thêm sản phẩm
           </Link>
         </div>
       ) : (
+        <div className="table-wrap">
         <table className="data-table">
           <thead>
             <tr>
-              <th>SKU</th>
               <th>Tên</th>
-              <th>Tình trạng</th>
+              <th className="wide-only">Hãng</th>
               <th>Giá</th>
               <th>Trạng thái</th>
-              <th>Lên kệ</th>
+              <th className="wide-only">Lên kệ</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {recent.map((item) => (
               <tr key={item.id}>
-                <td style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}>{item.sku}</td>
-                <td>{item.title}</td>
                 <td>
-                  <span className={`grade g-${item.conditionGrade}`}>{item.conditionLabel}</span>
+                  <Link href={`/admin/dan/${item.id}`}>{item.title}</Link>
                 </td>
+                <td className="wide-only">{item.brandName ?? '—'}</td>
                 <td style={{ fontWeight: 600 }}>{formatVnd(item.priceVnd)}</td>
                 <td>
                   <StatusPill status={item.status} />
                 </td>
-                <td style={{ color: 'var(--color-muted)' }}>{formatDate(item.publishedAt)}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <Link href={`/admin/dan/${item.id}`} style={{ fontWeight: 600 }}>
+                <td className="muted wide-only">{formatDate(item.publishedAt)}</td>
+                <td className="actions">
+                  <Link href={`/admin/dan/${item.id}`} className="link">
                     Sửa
                   </Link>
                 </td>
@@ -151,6 +132,7 @@ export default function AdminOverviewPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </AdminShell>
   );

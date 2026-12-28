@@ -1,42 +1,27 @@
-import { PHOTO_KIND_LABEL, type PhotoKind } from '@/lib/types';
+import { guitarSvg } from '@/lib/guitar-art';
 
 /**
- * Ô CHỜ ẢNH khi chạy local.
- *
- * Database lưu `r2_key` (ví dụ items/1/main-1.webp) và ghép với
- * MEDIA_PUBLIC_BASE_URL để ra URL. Khi chưa có Cloudflare R2, base trỏ về đây và
- * route này vẽ đúng hoa văn `.photo-placeholder` của bản thiết kế.
- *
- * Khi đã có R2 thật: đổi MEDIA_PUBLIC_BASE_URL sang domain R2 và XÓA file này —
- * lúc đó ảnh đi thẳng từ CDN, không qua Next.js (mục 5 của kế hoạch build).
+ * Ô CHỜ ẢNH: cây đàn nào chưa có ảnh thì hiện hình vẽ này, ghi rõ là chưa có ảnh.
+ * Khi chạy trên máy lập trình (chưa nối R2), mọi ảnh sản phẩm cũng trỏ về đây.
  */
 
-function labelFor(path: string[]): string {
-  const file = path[path.length - 1] ?? '';
-  const kind = file.split('-')[0]?.toUpperCase();
-  if (kind && kind in PHOTO_KIND_LABEL) {
-    return PHOTO_KIND_LABEL[kind as PhotoKind];
-  }
-  return 'Ảnh thật';
-}
+const COLORS = ['#2F6245', '#B23424', '#33518A', '#F4BE3F', '#1B1D1C', '#7FB3A6'];
 
 export async function GET(_req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
-  const label = labelFor(path);
-  const key = path.join('/');
+  const seed = [...path.slice(0, -1).join('/')].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 9973, 7);
+  const body = COLORS[seed % COLORS.length];
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
-  <defs>
-    <pattern id="hatch" width="28" height="28" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-      <rect width="28" height="28" fill="#EFEADB"/>
-      <rect width="14" height="28" fill="#E8E2D1"/>
-    </pattern>
-  </defs>
-  <rect width="1000" height="1000" fill="url(#hatch)"/>
-  <text x="500" y="486" text-anchor="middle" font-family="'Be Vietnam Pro',system-ui,sans-serif"
-        font-size="46" font-weight="700" letter-spacing="7" fill="#A69C86">${label.toUpperCase()}</text>
-  <text x="500" y="546" text-anchor="middle" font-family="'Be Vietnam Pro',system-ui,sans-serif"
-        font-size="26" fill="#B5AB94">chưa có ảnh thật · ${key}</text>
+  <rect width="1000" height="1000" fill="#DDE4DA"/>
+  <g transform="translate(490 480) rotate(-52) scale(.66) translate(-800 -280)">${guitarSvg({
+    body,
+    guard: '#F4F6F2',
+    neck: '#E9C98C',
+    metal: '#C3CCC4',
+    dark: '#1B241E',
+  })}</g>
+  <text x="960" y="945" text-anchor="end" font-family="system-ui,sans-serif" font-size="34" font-weight="600" fill="#55625A">Chưa có ảnh thật</text>
 </svg>`;
 
   return new Response(svg, {

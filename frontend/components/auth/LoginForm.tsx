@@ -53,20 +53,11 @@ export function LoginForm() {
     <form
       onSubmit={submit}
       className="card"
-      style={{
-        padding: 32,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 18,
-        width: 420,
-        maxWidth: '100%',
-      }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span className="eyebrow">Dành cho chủ shop</span>
-        <h1 style={{ fontSize: 26, fontWeight: 700 }}>Đăng nhập quản trị</h1>
-        <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
-          Khách mua đàn <b>không cần đăng nhập</b> — chọn đàn rồi bấm nhắn Zalo cho shop.
+      <div>
+        <h1>Khu vực dành cho admin</h1>
+        <p className="muted">
+          Chỉ chủ shop đăng nhập ở đây. Khách xem đàn không cần tài khoản.
         </p>
       </div>
 
@@ -101,8 +92,8 @@ export function LoginForm() {
         {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </button>
 
-      <Link href="/dan" style={{ fontSize: 'var(--text-base)', fontWeight: 600 }}>
-        ← Về xem đàn đang có
+      <Link href="/" className="btn btn-alt">
+        Tôi là khách, xem đàn
       </Link>
     </form>
   );

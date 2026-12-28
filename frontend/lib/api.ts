@@ -3,7 +3,6 @@ import type {
   CategoryRow,
   ItemCard,
   ItemDetail,
-  ModelOption,
   ModelView,
   PageResponse,
   SettingView,
@@ -126,9 +125,6 @@ export const adminApi = {
   },
   remove(token: string, id: number) {
     return request<void>(`/admin/items/${id}`, { token, method: 'DELETE' });
-  },
-  models(token: string) {
-    return request<ModelOption[]>('/admin/product-models', { token, cache: 'no-store' });
   },
 
   // ---- Phiếu kiểm tra 32 điểm ----

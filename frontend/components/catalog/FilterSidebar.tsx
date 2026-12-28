@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { IconCheck, IconCross } from '@/components/ui/Icons';
 import { formatVnd } from '@/lib/format';
 import type { ItemFilters } from '@/lib/types';
@@ -14,6 +15,7 @@ import type { ItemFilters } from '@/lib/types';
 export function FilterSidebar({ facets }: { facets: ItemFilters }) {
   const router = useRouter();
   const params = useSearchParams();
+  const [open, setOpen] = useState(false);
 
   const current = useMemo(
     () => ({
@@ -63,137 +65,110 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
     push(next);
   };
 
+  const checkList = (key: 'grade' | 'brand', options: ItemFilters['brands'], chosen: string[]) =>
+    options.map((option) => {
+      const checked = chosen.includes(option.value);
+      return (
+        <label className="frow" key={option.value}>
+          <input type="checkbox" checked={checked} onChange={() => toggleMulti(key, option.value)} />
+          <span className="box">{checked && <IconCheck size={13} />}</span>
+          {option.label}
+          <span className="count">{option.count}</span>
+        </label>
+      );
+    });
+
+  const pills = (key: 'category' | 'weightMax', chosen: string, options: { value: string; label: string; count?: number }[]) => (
+    <div className="pill-row">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={`pill${chosen === option.value ? ' pill-on' : ''}`}
+          onClick={() => setSingle(key, option.value)}
+          aria-pressed={chosen === option.value}
+        >
+          {option.label}
+          {option.count !== undefined && <small>{option.count}</small>}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <aside className="card" style={{ padding: '4px 20px 20px' }} aria-label="Bộ lọc sản phẩm">
-      <div className="fgroup">
-        <div className="fhead">Loại sản phẩm</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {facets.categories.map((cat) => (
-            <button
-              key={cat.value}
-              type="button"
-              className={`pill${current.category === cat.value ? ' pill-on' : ''}`}
-              onClick={() => setSingle('category', cat.value)}
-              aria-pressed={current.category === cat.value}
-            >
-              {cat.label}
-              <span style={{ color: 'var(--color-muted-2)', marginLeft: 5 }}>{cat.count}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+    <aside className="filters" aria-label="Bộ lọc sản phẩm">
+      {/* Trên điện thoại bộ lọc gập lại, để khách thấy đàn ngay */}
+      <button
+        type="button"
+        className="btn btn-alt filters-toggle"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="bo-loc"
+      >
+        {open ? 'Đóng bộ lọc' : 'Lọc theo loại, hãng, giá'}
+      </button>
 
-      <div className="fgroup">
-        <div className="fhead">Tình trạng</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-          {facets.grades.map((grade) => {
-            const checked = current.grades.includes(grade.value);
-            return (
-              <label className="frow" key={grade.value}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggleMulti('grade', grade.value)}
-                />
-                <span className="box">{checked && <IconCheck size={10} color="var(--color-cream)" />}</span>
-                {grade.label}
-                <span className="count">{grade.count}</span>
-              </label>
-            );
-          })}
-          <a href="/thang-tinh-trang" style={{ fontSize: 'var(--text-sm)', fontWeight: 600, paddingTop: 2 }}>
-            Thang đánh giá nghĩa là gì?
-          </a>
+      <div id="bo-loc" className={open ? 'filters-body is-open' : 'filters-body'}>
+        <div className="fgroup">
+          <h2>Loại sản phẩm</h2>
+          {pills('category', current.category, facets.categories)}
         </div>
-      </div>
 
-      <div className="fgroup">
-        <div className="fhead">Khoảng giá</div>
-        <form action={applyPrice} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <div style={{ display: 'flex', gap: 9, alignItems: 'center' }}>
+        <div className="fgroup">
+          <h2>Hãng</h2>
+          {checkList('brand', facets.brands, current.brands)}
+        </div>
+
+        <form action={applyPrice} className="fgroup">
+          <h2>Khoảng giá</h2>
+          <div className="price-range">
             <input
+              key={`min${current.priceMin}`}
               className="input"
               name="priceMin"
               inputMode="numeric"
               defaultValue={current.priceMin}
-              placeholder={String(facets.minPriceVnd)}
-              aria-label="Giá thấp nhất"
-              style={{ height: 38, fontSize: 'var(--text-sm)' }}
+              placeholder="Từ"
+              aria-label="Giá thấp nhất, đồng"
             />
-            <span style={{ color: 'var(--color-muted-2)' }}>–</span>
             <input
+              key={`max${current.priceMax}`}
               className="input"
               name="priceMax"
               inputMode="numeric"
               defaultValue={current.priceMax}
-              placeholder={String(facets.maxPriceVnd)}
-              aria-label="Giá cao nhất"
-              style={{ height: 38, fontSize: 'var(--text-sm)' }}
+              placeholder="Đến"
+              aria-label="Giá cao nhất, đồng"
             />
           </div>
-          <span className="field-hint">
-            Đang có từ {formatVnd(facets.minPriceVnd)} đến {formatVnd(facets.maxPriceVnd)}
-          </span>
+          {facets.maxPriceVnd > 0 && (
+            <span className="field-hint">
+              Đang có từ {formatVnd(facets.minPriceVnd)} đến {formatVnd(facets.maxPriceVnd)}
+            </span>
+          )}
           <button type="submit" className="btn btn-alt btn-sm">
-            Áp dụng khoảng giá
+            Lọc theo giá
           </button>
         </form>
-      </div>
 
-      <div className="fgroup">
-        <div className="fhead">Cân nặng</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {[
-            ['2500', 'Dưới 2,5 kg'],
-            ['3500', 'Dưới 3,5 kg'],
-            ['4000', 'Dưới 4,0 kg'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`pill${current.weightMax === value ? ' pill-on' : ''}`}
-              onClick={() => setSingle('weightMax', value)}
-              aria-pressed={current.weightMax === value}
-            >
-              {label}
-            </button>
-          ))}
+        {facets.grades.length > 0 && (
+          <div className="fgroup">
+            <h2>Tình trạng</h2>
+            {checkList('grade', facets.grades, current.grades)}
+            <Link href="/thang-tinh-trang" className="link">
+              Các mức này nghĩa là gì?
+            </Link>
+          </div>
+        )}
+
+        <div className="fgroup">
+          <h2>Cân nặng</h2>
+          {pills('weightMax', current.weightMax, [
+            { value: '2500', label: 'Dưới 2,5 kg' },
+            { value: '3500', label: 'Dưới 3,5 kg' },
+            { value: '4000', label: 'Dưới 4 kg' },
+          ])}
         </div>
-        <p className="field-hint" style={{ paddingTop: 10 }}>
-          Cân từng cây bằng cân thật — người đau vai chọn đàn bằng đúng con số này.
-        </p>
-      </div>
-
-      <div className="fgroup" style={{ borderBottom: 'none' }}>
-        <div className="fhead">Thương hiệu</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-          {facets.brands.map((brand) => {
-            const checked = current.brands.includes(brand.value);
-            return (
-              <label className="frow" key={brand.value}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggleMulti('brand', brand.value)}
-                />
-                <span className="box">{checked && <IconCheck size={10} color="var(--color-cream)" />}</span>
-                {brand.label}
-                <span className="count">{brand.count}</span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-
-      <div style={{ paddingTop: 18 }}>
-        <button
-          type="button"
-          className="btn btn-alt btn-sm"
-          style={{ width: '100%' }}
-          onClick={() => router.push('/dan')}
-        >
-          <IconCross /> Xóa hết bộ lọc
-        </button>
       </div>
     </aside>
   );
@@ -227,7 +202,7 @@ export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
   }
   const weightMax = params.get('weightMax');
   if (weightMax) {
-    chips.push({ key: 'weightMax', value: weightMax, label: `Dưới ${Number(weightMax) / 1000} kg` });
+    chips.push({ key: 'weightMax', value: weightMax, label: `Dưới ${String(Number(weightMax) / 1000).replace('.', ',')} kg` });
   }
   const q = params.get('q');
   if (q) chips.push({ key: 'q', value: q, label: `Tìm: ${q}` });
@@ -252,7 +227,6 @@ export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
 
   return (
     <>
-      <span style={{ fontSize: 13.5, color: 'var(--color-muted)' }}>Đang lọc:</span>
       {chips.map((chip) => (
         <button
           key={`${chip.key}-${chip.value}`}
@@ -265,14 +239,17 @@ export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
           <IconCross />
         </button>
       ))}
+      <Link href="/dan" className="link">
+        Xóa hết bộ lọc
+      </Link>
     </>
   );
 }
 
 const SORTS = [
   ['newest', 'Mới về trước'],
-  ['price_asc', 'Giá thấp → cao'],
-  ['price_desc', 'Giá cao → thấp'],
+  ['price_asc', 'Giá thấp đến cao'],
+  ['price_desc', 'Giá cao đến thấp'],
   ['weight_asc', 'Nhẹ nhất'],
 ] as const;
 
@@ -290,34 +267,9 @@ export function SortControl() {
   };
 
   return (
-    <label
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 9,
-        border: '1px solid var(--color-line)',
-        background: 'var(--color-paper)',
-        borderRadius: 'var(--radius)',
-        height: 40,
-        padding: '0 13px',
-        fontSize: 13.5,
-        fontWeight: 500,
-      }}
-    >
-      Sắp xếp:
-      <select
-        value={value}
-        onChange={(e) => change(e.target.value)}
-        style={{
-          border: 0,
-          background: 'transparent',
-          fontFamily: 'var(--font-body)',
-          fontSize: 13.5,
-          fontWeight: 600,
-          color: 'var(--color-ink)',
-          outline: 'none',
-        }}
-      >
+    <label className="sort">
+      Sắp xếp
+      <select className="input" value={value} onChange={(e) => change(e.target.value)}>
         {SORTS.map(([v, label]) => (
           <option key={v} value={v}>
             {label}

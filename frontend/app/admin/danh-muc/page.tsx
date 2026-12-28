@@ -77,7 +77,7 @@ export default function TaxonomyPage() {
   return (
     <AdminShell
       title="Hãng & danh mục"
-      subtitle="Danh mục quyết định menu trên web — thêm ở đây là menu tự có thêm mục"
+      subtitle="Danh mục quyết định menu trên web, thêm ở đây là menu tự có thêm mục"
     >
       {error && <div className="notice" style={{ marginBottom: 'var(--sp-5)' }}>{error}</div>}
 
@@ -86,21 +86,21 @@ export default function TaxonomyPage() {
       ) : (
         <div className="grid-2" style={{ alignItems: 'start', gap: 'var(--sp-6)' }}>
           {/* ── Danh mục ── */}
-          <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <section className="card panel">
             <div>
-              <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Danh mục</h2>
-              <p className="field-hint" style={{ paddingTop: 4 }}>
-                Thứ tự nhỏ hiện trước. Danh mục còn model thì không xóa được.
+              <h2>Danh mục</h2>
+              <p className="field-hint">
+                Thứ tự nhỏ hiện trước. Danh mục còn sản phẩm thì không xóa được.
               </p>
             </div>
 
+            <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
                   <th>Tên</th>
-                  <th>Đường dẫn</th>
-                  <th>Thứ tự</th>
-                  <th>Model</th>
+                  <th className="wide-only">Thứ tự</th>
+                  <th>Sản phẩm</th>
                   <th />
                 </tr>
               </thead>
@@ -108,14 +108,12 @@ export default function TaxonomyPage() {
                 {categories.map((c) => (
                   <tr key={c.id}>
                     <td style={{ fontWeight: 600 }}>{c.name}</td>
-                    <td style={{ color: 'var(--color-muted)' }}>{c.slug}</td>
-                    <td>{c.sortOrder}</td>
-                    <td style={{ textAlign: 'center' }}>{c.modelCount}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td className="wide-only">{c.sortOrder}</td>
+                    <td>{c.modelCount}</td>
+                    <td className="actions">
                       <button
                         type="button"
                         className="pill"
-                        style={{ marginRight: 6 }}
                         onClick={() =>
                           setCategoryDraft({
                             id: c.id,
@@ -131,7 +129,7 @@ export default function TaxonomyPage() {
                         type="button"
                         className="pill"
                         disabled={c.modelCount > 0}
-                        title={c.modelCount > 0 ? 'Còn model thuộc danh mục này' : undefined}
+                        title={c.modelCount > 0 ? 'Còn sản phẩm thuộc danh mục này' : undefined}
                         onClick={() => {
                           const token = readToken();
                           if (token && confirm(`Xóa danh mục "${c.name}"?`)) {
@@ -146,23 +144,18 @@ export default function TaxonomyPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="field">
               <span className="field-label">
                 {categoryDraft.id ? 'Sửa danh mục' : 'Thêm danh mục mới'}
               </span>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 90px', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
                 <input
                   className="input"
                   placeholder="Tên, ví dụ Ukulele"
                   value={categoryDraft.name}
                   onChange={(e) => setCategoryDraft({ ...categoryDraft, name: e.target.value })}
-                />
-                <input
-                  className="input"
-                  placeholder="đường dẫn (tự sinh)"
-                  value={categoryDraft.slug}
-                  onChange={(e) => setCategoryDraft({ ...categoryDraft, slug: e.target.value })}
                 />
                 <input
                   className="input"
@@ -172,7 +165,7 @@ export default function TaxonomyPage() {
                   aria-label="Thứ tự"
                 />
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="btn-row">
                 <button type="button" className="btn btn-sm" onClick={saveCategory}>
                   {categoryDraft.id ? 'Lưu' : 'Thêm'}
                 </button>
@@ -186,20 +179,20 @@ export default function TaxonomyPage() {
           </section>
 
           {/* ── Hãng ── */}
-          <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <section className="card panel">
             <div>
-              <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Hãng</h2>
-              <p className="field-hint" style={{ paddingTop: 4 }}>
-                Hiện ở dải &quot;Mua theo hãng&quot; trang chủ và bộ lọc danh sách.
+              <h2>Hãng</h2>
+              <p className="field-hint">
+                Hiện ở trang chủ và bộ lọc danh sách.
               </p>
             </div>
 
+            <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
                   <th>Tên</th>
-                  <th>Đường dẫn</th>
-                  <th>Model</th>
+                  <th>Sản phẩm</th>
                   <th />
                 </tr>
               </thead>
@@ -207,13 +200,11 @@ export default function TaxonomyPage() {
                 {brands.map((b) => (
                   <tr key={b.id}>
                     <td style={{ fontWeight: 600 }}>{b.name}</td>
-                    <td style={{ color: 'var(--color-muted)' }}>{b.slug}</td>
-                    <td style={{ textAlign: 'center' }}>{b.modelCount}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td>{b.modelCount}</td>
+                    <td className="actions">
                       <button
                         type="button"
                         className="pill"
-                        style={{ marginRight: 6 }}
                         onClick={() =>
                           setBrandDraft({ id: b.id, name: b.name, slug: b.slug, sortOrder: '0' })
                         }
@@ -224,7 +215,7 @@ export default function TaxonomyPage() {
                         type="button"
                         className="pill"
                         disabled={b.modelCount > 0}
-                        title={b.modelCount > 0 ? 'Còn model thuộc hãng này' : undefined}
+                        title={b.modelCount > 0 ? 'Còn sản phẩm thuộc hãng này' : undefined}
                         onClick={() => {
                           const token = readToken();
                           if (token && confirm(`Xóa hãng "${b.name}"?`)) {
@@ -239,24 +230,19 @@ export default function TaxonomyPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="field">
               <span className="field-label">{brandDraft.id ? 'Sửa hãng' : 'Thêm hãng mới'}</span>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div>
                 <input
                   className="input"
                   placeholder="Tên, ví dụ Martin"
                   value={brandDraft.name}
                   onChange={(e) => setBrandDraft({ ...brandDraft, name: e.target.value })}
                 />
-                <input
-                  className="input"
-                  placeholder="đường dẫn (tự sinh)"
-                  value={brandDraft.slug}
-                  onChange={(e) => setBrandDraft({ ...brandDraft, slug: e.target.value })}
-                />
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="btn-row">
                 <button type="button" className="btn btn-sm" onClick={saveBrand}>
                   {brandDraft.id ? 'Lưu' : 'Thêm'}
                 </button>

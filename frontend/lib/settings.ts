@@ -41,7 +41,6 @@ export interface HomeHero {
 }
 
 export interface ServiceTier {
-  tier: string;
   name: string;
   priceVnd: number;
   priceFrom: boolean;
@@ -52,14 +51,12 @@ export interface ServiceTier {
 }
 
 export interface SellStep {
-  step: string;
   title: string;
   body: string;
 }
 
 export interface CourseCard {
   tag: string;
-  tone: 'green' | 'brass';
   name: string;
   body: string;
   meta: string;
@@ -79,7 +76,6 @@ export interface BuyBoxPromise {
 }
 
 export interface SectionText {
-  eyebrow?: string;
   title: string;
   body?: string;
   linkLabel?: string;
@@ -87,7 +83,6 @@ export interface SectionText {
   emptyTitle?: string;
   emptyBody?: string;
   primaryLabel?: string;
-  secondaryLabel?: string;
   featuredTag?: string;
   trustLines?: string[];
 }
@@ -119,17 +114,13 @@ export interface ProductPage {
   inspectionBoxTitle: string;
   inspectionBoxBody: string;
   offerHint: string;
-  flawsEyebrow: string;
   flawsTitle: string;
   flawsBody: string;
   flawsNone: string;
-  inspectionEyebrow: string;
   inspectionTitle: string;
   inspectionBody: string;
   descriptionTitle: string;
   specsTitle: string;
-  relatedEyebrow: string;
-  relatedEyebrowSold: string;
   relatedTitle: string;
   relatedLinkLabel: string;
 }
@@ -229,17 +220,13 @@ const FALLBACK: SiteSettings = {
     inspectionBoxTitle: 'Đã qua kiểm tra 32 điểm',
     inspectionBoxBody: 'Đạt {passed}/{total} điểm.',
     offerHint: '',
-    flawsEyebrow: '',
     flawsTitle: 'Khuyết điểm của đúng cây này',
     flawsBody: '',
     flawsNone: 'Không ghi nhận khuyết điểm.',
-    inspectionEyebrow: '',
     inspectionTitle: 'Quy trình kiểm tra 32 điểm',
     inspectionBody: '',
     descriptionTitle: 'Mô tả',
     specsTitle: 'Thông số kỹ thuật',
-    relatedEyebrow: '',
-    relatedEyebrowSold: '',
     relatedTitle: 'Những cây tương tự',
     relatedLinkLabel: 'Xem cả danh mục',
   },

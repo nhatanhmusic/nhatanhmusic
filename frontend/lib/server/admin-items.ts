@@ -1,4 +1,4 @@
-import { GRADE_ORDER, STATUS_LABEL, type ItemDetail, type ItemStatus, type ModelOption, type PhotoKind } from '@/lib/types';
+import { GRADE_ORDER, NEXT_STATUSES, STATUS_LABEL, type ItemDetail, type ItemStatus, type PhotoKind } from '@/lib/types';
 import { findItem } from './catalog';
 import { withDb, withTransaction, type Db } from './db';
 import { badRequest, conflict, notFound } from './errors';
@@ -11,29 +11,17 @@ const SOURCES = ['PURCHASED', 'NEW_STOCK', 'CONSIGNMENT'] as const;
 const PHOTO_KINDS: readonly PhotoKind[] = ['MAIN', 'BACK', 'HEADSTOCK', 'BRIDGE', 'FRETBOARD', 'FLAW', 'OTHER'];
 const INT_MAX = 2_147_483_647;
 
-/**
- * Luồng trạng thái. MỌI chỗ đổi trạng thái đều phải qua `statusChange`.
- *
- * DRAFT -> AVAILABLE -> RESERVED -> SOLD -> RETURNED -> AVAILABLE
- */
-const ALLOWED: Record<ItemStatus, readonly ItemStatus[]> = {
-  DRAFT: ['AVAILABLE'],
-  AVAILABLE: ['DRAFT', 'RESERVED', 'SOLD'],
-  RESERVED: ['AVAILABLE', 'SOLD'],
-  SOLD: ['RETURNED'],
-  RETURNED: ['AVAILABLE'],
-};
-
 interface StatusFields {
   status: ItemStatus;
   published_at: Date | null;
   sold_at: Date | null;
 }
 
+/** MỌI chỗ đổi trạng thái đều phải qua đây. */
 export function statusChange(current: StatusFields, to: ItemStatus, now = new Date()): StatusFields {
   const from = current.status;
   if (from === to) return current;
-  if (!ALLOWED[from].includes(to)) {
+  if (!NEXT_STATUSES[from].includes(to)) {
     throw conflict(
       'ILLEGAL_STATE_TRANSITION',
       `Không chuyển được từ "${STATUS_LABEL[from]}" sang "${STATUS_LABEL[to]}".`,
@@ -49,13 +37,17 @@ export function statusChange(current: StatusFields, to: ItemStatus, now = new Da
 function readItem(body: unknown) {
   const r = new BodyReader(body);
   const item = {
-    productModelId: r.requiredInteger('productModelId', 1, 'Chọn model sản phẩm.'),
-    sku: r.requiredText('sku', 'SKU không được để trống.'),
+    categoryId: r.requiredInteger('categoryId', 1, 'Chọn loại sản phẩm.'),
+    brandId: r.integer('brandId', 1, 'Hãng không hợp lệ.'),
+    /** Hãng chưa có trong danh sách: gõ tên, máy chủ tự thêm. */
+    brandName: r.text('brandName'),
+    sku: r.text('sku'),
     serialNo: r.text('serialNo'),
-    title: r.requiredText('title', 'Tiêu đề không được để trống.'),
+    title: r.requiredText('title', 'Nhập tên sản phẩm.'),
     slug: r.text('slug'),
     summary: r.text('summary'),
-    conditionGrade: r.oneOf('conditionGrade', GRADE_ORDER, 'Chọn mức tình trạng.'),
+    conditionGrade:
+      r.text('conditionGrade') === null ? null : r.oneOf('conditionGrade', GRADE_ORDER, 'Mức tình trạng không hợp lệ.'),
     weightGrams: r.integer('weightGrams', 1, 'Cân nặng phải lớn hơn 0.', INT_MAX),
     yearMade: r.integer('yearMade', 1900, 'Năm sản xuất chưa hợp lệ.', 9999),
     madeIn: r.text('madeIn'),
@@ -85,20 +77,21 @@ export async function saveItem(id: number | null, body: unknown): Promise<ItemDe
   const input = readItem(body);
   return withTransaction(async (db) => {
     const current = id === null ? null : await lockItem(db, id);
-    await assertUniqueModel(db, input.productModelId);
+    const modelId = await modelFor(db, input, current);
 
-    if (current?.sku.toLowerCase() !== input.sku.toLowerCase()) {
-      const { rows } = await db.query('select 1 from items where lower(sku) = lower($1) limit 1', [input.sku]);
-      if (rows.length > 0) throw conflict('SKU_TAKEN', `SKU "${input.sku}" đã có cây khác dùng rồi.`);
+    const sku = input.sku ?? current?.sku ?? (await nextSku(db));
+    if (current?.sku.toLowerCase() !== sku.toLowerCase()) {
+      const { rows } = await db.query('select 1 from items where lower(sku) = lower($1) limit 1', [sku]);
+      if (rows.length > 0) throw conflict('SKU_TAKEN', `Mã "${sku}" đã có sản phẩm khác dùng rồi.`);
     }
 
     // URL sạch, có SKU ở cuối để không trùng.
-    const wanted = slugOf(input.slug) || slugOf(`${input.title}-${input.sku}`) || slugOf(input.sku);
+    const wanted = slugOf(input.slug) || slugOf(`${input.title}-${sku}`) || slugOf(sku);
     const slug = await freeSlug(db, 'items', wanted, current?.slug ?? null);
     const state = statusChange(current ?? { status: 'DRAFT', published_at: null, sold_at: null }, input.status);
 
     const values = [
-      input.productModelId, input.sku, input.serialNo, input.title, slug, input.summary,
+      modelId, sku, input.serialNo, input.title, slug, input.summary,
       input.conditionGrade, input.weightGrams, input.yearMade, input.madeIn, input.priceVnd,
       input.compareAtPriceVnd, input.source, input.acceptsOffers,
       state.status, state.published_at, state.sold_at,
@@ -121,20 +114,91 @@ export async function saveItem(id: number | null, body: unknown): Promise<ItemDe
 }
 
 async function lockItem(db: Db, id: number) {
-  const { rows } = await db.query<StatusFields & { sku: string; slug: string }>(
-    'select sku, slug, status, published_at, sold_at from items where id = $1 and deleted_at is null for update',
+  const { rows } = await db.query<StatusFields & { sku: string; slug: string; title: string; product_model_id: number }>(
+    'select sku, slug, title, product_model_id, status, published_at, sold_at from items where id = $1 and deleted_at is null for update',
     [id],
   );
   if (!rows[0]) throw notFound('cây đàn này');
   return rows[0];
 }
 
-async function assertUniqueModel(db: Db, modelId: number) {
-  const { rows } = await db.query<{ is_unique: boolean }>('select is_unique from product_models where id = $1', [modelId]);
-  if (!rows[0]) throw badRequest('MODEL_NOT_FOUND', 'Model sản phẩm không tồn tại.');
-  if (!rows[0].is_unique) {
-    throw badRequest('MODEL_NOT_UNIQUE', 'Model này là phụ kiện tính theo số lượng tồn, không tạo từng cây được.');
+/** NA-0001, NA-0002… Khóa trong transaction để hai người thêm cùng lúc không trùng mã. */
+async function nextSku(db: Db): Promise<string> {
+  await db.query("select pg_advisory_xact_lock(hashtext('items.sku'))");
+  const { rows } = await db.query<{ n: number }>(
+    `select coalesce(max(substring(sku from '^NA-([0-9]{1,9})$')::bigint), 0) + 1 as n from items`,
+  );
+  return `NA-${String(rows[0].n).padStart(4, '0')}`;
+}
+
+async function brandFor(db: Db, input: ItemInput): Promise<number | null> {
+  if (input.brandName) {
+    const { rows } = await db.query<{ id: number }>('select id from brands where lower(name) = lower($1) limit 1', [
+      input.brandName,
+    ]);
+    if (rows[0]) return rows[0].id;
+    const slug = await freeSlug(db, 'brands', slugOf(input.brandName), null);
+    const { rows: added } = await db.query<{ id: number }>(
+      'insert into brands (name, slug) values ($1, $2) returning id',
+      [input.brandName, slug],
+    );
+    return added[0].id;
   }
+  if (input.brandId !== null) {
+    const { rows } = await db.query('select 1 from brands where id = $1', [input.brandId]);
+    if (rows.length === 0) throw badRequest('BRAND_NOT_FOUND', 'Hãng không tồn tại.');
+  }
+  return input.brandId;
+}
+
+/**
+ * Loại đàn và hãng nằm ở `product_models`, nhưng người nhập chỉ chọn loại và
+ * hãng; model tương ứng tự tìm hoặc tự tạo, lấy tên theo tên sản phẩm.
+ */
+async function modelFor(
+  db: Db,
+  input: ItemInput,
+  current: { title: string; product_model_id: number } | null,
+): Promise<number> {
+  const { rows: category } = await db.query('select 1 from categories where id = $1', [input.categoryId]);
+  if (category.length === 0) throw badRequest('CATEGORY_NOT_FOUND', 'Loại sản phẩm không tồn tại.');
+  const brandId = await brandFor(db, input);
+  const name = input.title.slice(0, 200);
+
+  if (current) {
+    const { rows } = await db.query<{ category_id: number; brand_id: number | null; name: string; used: number }>(
+      `select category_id, brand_id, name,
+              (select count(*) from items i where i.product_model_id = m.id and i.deleted_at is null) as used
+         from product_models m where id = $1`,
+      [current.product_model_id],
+    );
+    const model = rows[0];
+    const autoNamed = model.name === current.title.slice(0, 200);
+    if (model.used <= 1) {
+      await db.query(
+        'update product_models set category_id = $2, brand_id = $3, name = $4, updated_at = now() where id = $1',
+        [current.product_model_id, input.categoryId, brandId, autoNamed ? name : model.name],
+      );
+      return current.product_model_id;
+    }
+    // Model dùng chung: chỉ tách ra khi đổi loại hoặc hãng, để không đổi lây cây khác.
+    if (model.category_id === input.categoryId && model.brand_id === brandId) return current.product_model_id;
+  }
+
+  const { rows: same } = await db.query<{ id: number }>(
+    `select id from product_models
+      where category_id = $1 and brand_id is not distinct from $2::bigint and lower(name) = lower($3)
+        and is_unique and deleted_at is null order by id limit 1`,
+    [input.categoryId, brandId, name],
+  );
+  if (same[0]) return same[0].id;
+
+  const slug = await freeSlug(db, 'product_models', slugOf(name) || 'san-pham', null);
+  const { rows: added } = await db.query<{ id: number }>(
+    'insert into product_models (category_id, brand_id, name, slug) values ($1, $2, $3, $4) returning id',
+    [input.categoryId, brandId, name, slug],
+  );
+  return added[0].id;
 }
 
 async function replacePhotosAndFlaws(db: Db, itemId: number, input: ItemInput) {
@@ -181,17 +245,13 @@ export async function deleteItem(id: number): Promise<void> {
     const item = await lockItem(db, id);
     if (item.status === 'SOLD') throw conflict('ITEM_SOLD', 'Cây đã bán thì giữ lại để tra cứu, không xóa.');
     await db.query('update items set deleted_at = now(), updated_at = now() where id = $1', [id]);
-  });
-}
-
-export function modelOptions(): Promise<ModelOption[]> {
-  return withDb(async (db) => {
-    const { rows } = await db.query<ModelOption>(
-      `select m.id, m.name, m.slug, b.name as "brandName", c.name as "categoryName", m.is_unique as "unique"
-         from product_models m join categories c on c.id = m.category_id left join brands b on b.id = m.brand_id
-        where m.deleted_at is null order by m.id`,
+    // Model tự tạo theo sản phẩm thì đi theo sản phẩm, không thì hãng đó bị coi là còn dùng mãi.
+    await db.query(
+      `update product_models m set deleted_at = now(), updated_at = now()
+        where id = $1 and name = $2
+          and not exists (select 1 from items i where i.product_model_id = m.id and i.deleted_at is null)`,
+      [item.product_model_id, item.title.slice(0, 200)],
     );
-    return rows;
   });
 }
 

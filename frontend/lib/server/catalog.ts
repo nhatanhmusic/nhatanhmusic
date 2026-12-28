@@ -52,7 +52,7 @@ interface CardRow {
   slug: string;
   sku: string;
   title: string;
-  condition_grade: ConditionGrade;
+  condition_grade: ConditionGrade | null;
   weight_grams: number | null;
   year_made: number | null;
   made_in: string | null;
@@ -79,7 +79,6 @@ function toCard(r: CardRow): ItemCard {
     categoryName: r.category_name,
     categorySlug: r.category_slug,
     conditionGrade: r.condition_grade,
-    conditionLabel: GRADE_LABEL[r.condition_grade],
     weightGrams: r.weight_grams,
     yearMade: r.year_made,
     madeIn: r.made_in,
@@ -278,7 +277,7 @@ export async function itemFilters(db: Db): Promise<ItemFilters> {
     `select b.slug as value, b.name as label, count(*) as count ${ON_SALE} and b.id is not null
       group by b.slug, b.name order by b.name`,
   );
-  const { rows: grades } = await db.query<{ value: ConditionGrade; count: number }>(
+  const { rows: grades } = await db.query<{ value: ConditionGrade | null; count: number }>(
     `select i.condition_grade as value, count(*) as count ${ON_SALE} group by i.condition_grade`,
   );
   const { rows: range } = await db.query<{ min: number; max: number }>(

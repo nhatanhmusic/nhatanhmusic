@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconCheck, IconCross } from '@/components/ui/Icons';
+import { IconCheck } from '@/components/ui/Icons';
 import { ApiRequestError, adminApi } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { readToken } from '@/lib/session';
@@ -106,14 +106,14 @@ export function InspectionForm({ item, onSaved }: { item: ItemDetail; onSaved: (
   }
 
   return (
-    <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+    <section className="card panel item-edit-panel">
+      <div className="panel-head">
         <div>
-          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Phiếu kiểm tra 32 điểm</h2>
-          <p className="field-hint" style={{ paddingTop: 4 }}>
+          <h2>Phiếu kiểm tra 32 điểm</h2>
+          <p className="field-hint">
             {item.inspection
               ? `Đang có phiếu: đạt ${item.inspection.passedCount}/${item.inspection.totalCount} điểm, kiểm ngày ${formatDate(item.inspection.checkedAt)}.`
-              : 'Cây này chưa có phiếu. Trang khách sẽ thiếu hẳn khối kiểm tra 32 điểm.'}
+              : 'Không bắt buộc. Có phiếu thì trang khách hiện thêm khối kiểm tra 32 điểm.'}
           </p>
         </div>
         <button type="button" className="btn btn-alt btn-sm" onClick={() => setOpen(!open)}>
@@ -128,11 +128,10 @@ export function InspectionForm({ item, onSaved }: { item: ItemDetail; onSaved: (
           <div className="skeleton" style={{ height: 200 }} />
         ) : (
           <>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <b style={{ fontFamily: 'var(--font-display)', fontSize: 18 }}>
+            <div className="btn-row">
+              <b style={{ marginRight: 'auto' }}>
                 Đạt {passedCount}/{total} điểm
               </b>
-              <div style={{ flexGrow: 1 }} />
               <button type="button" className="pill" onClick={() => setAll(true)}>
                 Tick hết
               </button>
@@ -158,16 +157,16 @@ export function InspectionForm({ item, onSaved }: { item: ItemDetail; onSaved: (
                             }
                           />
                           <span className="box" style={{ marginTop: 3 }}>
-                            {state.passed && <IconCheck size={10} color="var(--color-cream)" />}
+                            {state.passed && <IconCheck size={13} />}
                           </span>
-                          <span style={{ color: state.passed ? 'var(--color-ink-2)' : 'var(--color-danger)' }}>
+                          <span style={{ color: state.passed ? undefined : 'var(--color-muted)' }}>
                             {point.label}
                           </span>
                         </label>
                         {!state.passed && (
                           <input
                             className="input"
-                            style={{ height: 36, fontSize: 13, marginLeft: 26 }}
+                            style={{ marginLeft: 31, width: 'auto' }}
                             placeholder="Ghi rõ vì sao chưa đạt"
                             value={state.note}
                             onChange={(e) =>
@@ -192,18 +191,18 @@ export function InspectionForm({ item, onSaved }: { item: ItemDetail; onSaved: (
               />
             </label>
 
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <div className="btn-row">
               <button type="button" className="btn" onClick={save} disabled={busy}>
                 {busy ? 'Đang lưu…' : 'Lưu phiếu kiểm tra'}
               </button>
               {item.inspection && (
                 <button
                   type="button"
-                  className="btn btn-alt"
-                  style={{ marginLeft: 'auto', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
+                  className="btn btn-danger"
+                  style={{ marginLeft: 'auto' }}
                   onClick={remove}
                 >
-                  <IconCross size={14} color="var(--color-danger)" /> Xóa phiếu
+                  Xóa phiếu
                 </button>
               )}
             </div>

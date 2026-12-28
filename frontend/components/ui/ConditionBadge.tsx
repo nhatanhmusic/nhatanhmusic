@@ -6,10 +6,12 @@ export function ConditionBadge({
   label,
   style,
 }: {
-  grade: ConditionGrade;
+  /** Chưa xếp mức thì không hiện gì. */
+  grade?: ConditionGrade | null;
   label?: string;
   style?: React.CSSProperties;
 }) {
+  if (!grade) return null;
   return (
     <span className={`grade g-${grade}`} style={style}>
       {label ?? GRADE_LABEL[grade]}

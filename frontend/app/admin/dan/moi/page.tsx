@@ -7,11 +7,10 @@ import { ItemForm } from '@/components/admin/ItemForm';
 export default function NewItemPage() {
   return (
     <AdminShell
-      title="Thêm cây đàn"
-      subtitle="Một cây đàn = một dòng. Serial riêng, cân nặng riêng, ảnh riêng."
+      title="Thêm sản phẩm"
       actions={
         <Link href="/admin/dan" className="btn btn-alt btn-sm">
-          ← Về kho
+          Về kho
         </Link>
       }
     >

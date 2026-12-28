@@ -3,42 +3,26 @@ import { buildNav } from '@/lib/nav';
 import { RichText } from '@/lib/richtext';
 import { getCategories, getFilters, getSettings } from '@/lib/server/public';
 import { SHOP } from '@/lib/shop';
-import { zaloUrl } from '@/lib/zalo';
-import {
-  IconArrowRight,
-  IconCheck,
-  IconChevronDown,
-  IconSearch,
-  IconStar,
-} from './Icons';
+import { telUrl, zaloUrl } from '@/lib/zalo';
+import { IconArrowRight, IconCheck, IconChevronDown, IconSearch } from './Icons';
+import { MobileMenu } from './MobileMenu';
 
-/** Thanh tiện ích trên cùng — design/screens/trang-chu.html */
-export async function UtilityBar() {
-  const { shop_contact: shop } = await getSettings();
-
+/** Khung chung của mọi trang khách: đầu trang, nội dung, cam kết, chân trang. */
+export function SiteFrame({ children, trust = true }: { children: React.ReactNode; trust?: boolean }) {
   return (
-    <div className="utility-bar">
-      <div className="container">
-        {shop.rating ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <IconStar size={14} color="#D4B784" />
-            <b>{shop.rating}/5</b>
-            {shop.reviewCount && <span>· {shop.reviewCount} đánh giá Google</span>}
-          </div>
-        ) : (
-          <span>{SHOP.name}</span>
-        )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-          <span>Hotline &amp; Zalo: {shop.phone}</span>
-          <span style={{ opacity: 0.35 }}>/</span>
-          <span>{shop.hours}</span>
-        </div>
-      </div>
-    </div>
+    <>
+      <a href="#noi-dung" className="skip-link">
+        Tới nội dung chính
+      </a>
+      <SiteHeader />
+      <main id="noi-dung">{children}</main>
+      {trust && <TrustStrip />}
+      <SiteFooter />
+    </>
   );
 }
 
-export async function SiteHeader({ activeNav }: { activeNav?: string }) {
+async function SiteHeader() {
   // Menu dựng từ danh mục và hãng có thật trong database (xem lib/nav.ts).
   const [categories, filters, { shop_contact: shop }] = await Promise.all([
     getCategories(),
@@ -51,47 +35,33 @@ export async function SiteHeader({ activeNav }: { activeNav?: string }) {
   return (
     <header className="site-header">
       <div className="container">
-        <Link href="/" aria-label={SHOP.name}>
+        <Link href="/" className="site-brand" aria-label={`${SHOP.name}, về trang chủ`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-round.png" alt={SHOP.name} className="site-logo" />
+          <img src="/assets/logo-sm.png" alt="" width={52} height={52} />
+          <span>Nhật Anh</span>
         </Link>
 
         <nav className="site-nav" aria-label="Điều hướng chính">
           {nav.map((item) =>
             item.columns ? (
-              /* Mở bằng cả rê chuột lẫn phím Tab — :hover và :focus-within trong
-                 globals.css, không cần JavaScript nên menu chạy ngay khi tải trang. */
+              /* Mở bằng cả rê chuột lẫn phím Tab (:hover và :focus-within trong
+                 site.css), không cần JavaScript nên menu chạy ngay khi tải trang. */
               <div className="navitem" key={item.label}>
-                <Link
-                  href={item.href}
-                  className={`navlink navlink-trigger${activeNav === item.label ? ' navlink-active' : ''}`}
-                  aria-haspopup="true"
-                >
+                <Link href={item.href} className="navlink" aria-haspopup="true">
                   {item.label}
                   <IconChevronDown />
                 </Link>
 
                 <div className="dropdown" role="group" aria-label={item.label}>
                   <div className="dropdown-inner">
-                    <div
-                      className="dropdown-cols"
-                      style={{
-                        gridTemplateColumns: `repeat(${item.columns.length}, minmax(150px, 1fr))`,
-                      }}
-                    >
+                    <div className="dropdown-cols">
                       {item.columns.map((col) => (
                         <div className="dropdown-col" key={col.title}>
                           <span className="dropdown-title">{col.title}</span>
                           {col.links.map((link) => (
-                            <Link
-                              key={link.href + link.label}
-                              href={link.href}
-                              className="dropdown-link"
-                            >
+                            <Link key={link.href + link.label} href={link.href} className="dropdown-link">
                               {link.label}
-                              {link.count !== undefined && (
-                                <span className="dropdown-count">{link.count}</span>
-                              )}
+                              {link.count !== undefined && <span className="count">{link.count}</span>}
                             </Link>
                           ))}
                         </div>
@@ -101,41 +71,31 @@ export async function SiteHeader({ activeNav }: { activeNav?: string }) {
                     {item.footerLink && (
                       <Link href={item.footerLink.href} className="dropdown-footer">
                         {item.footerLink.label}
-                        <IconArrowRight size={14} color="var(--color-brass)" />
+                        <IconArrowRight size={16} />
                       </Link>
                     )}
                   </div>
                 </div>
               </div>
             ) : (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`navlink${activeNav === item.label ? ' navlink-active' : ''}`}
-              >
+              <Link key={item.label} href={item.href} className="navlink">
                 {item.label}
               </Link>
             ),
           )}
-          <Link href="/ban-dan" className="navlink navlink-outline">
-            Bán đàn cho shop
-          </Link>
         </nav>
-
-        <div style={{ flexGrow: 1 }} />
 
         <form className="header-search" action="/dan" role="search">
           <IconSearch />
-          <input type="search" name="q" placeholder="Tìm đàn, pedal…" aria-label="Tìm sản phẩm" />
+          <input type="search" name="q" placeholder="Tìm đàn…" aria-label="Tìm sản phẩm" />
         </form>
 
         {zalo && (
-          <div className="header-actions">
-            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-sm">
-              Nhắn Zalo
-            </a>
-          </div>
+          <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-zalo btn-sm">
+            Nhắn Zalo
+          </a>
         )}
+        <MobileMenu nav={nav} />
       </div>
     </header>
   );
@@ -147,102 +107,96 @@ export async function TrustStrip() {
 
   return (
     <div className="trust-strip">
-      <div className="container">
+      <ul className="container">
         {points.map((point) => (
-          <span className="trust" key={point}>
+          <li key={point}>
             <IconCheck />
             {point}
-          </span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
 
-export async function SiteFooter() {
-  const { shop_contact: shop, footer } = await getSettings();
-  const columns = footer.columns ?? [];
+async function SiteFooter() {
+  const { shop_contact: shop, footer, placeholder_pages: pages } = await getSettings();
+  const zalo = zaloUrl(shop);
+  const tel = telUrl(shop);
 
   return (
-    <footer className="site-footer">
-      <div
-        className="container footer-grid"
-        style={{ gridTemplateColumns: `1.5fr ${columns.map(() => '1fr').join(' ')}` }}
-      >
-        <div className="footer-col">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-round.png" alt={SHOP.name} style={{ width: 88, height: 88 }} />
-          <p style={{ fontSize: 'var(--text-base)', lineHeight: 1.7 }}>
-            <RichText text={footer.tagline} />
-            <br />
+    <footer className="site-footer on-green">
+      <div className="container footer-contact">
+        <div>
+          <h2>{pages.contactTitle ?? 'Liên hệ trực tiếp'}</h2>
+          <p className="footer-address">
             {shop.address}
             <br />
-            {shop.hours} · Hotline {shop.phone}
+            Mở cửa {shop.hours}
+          </p>
+          {shop.rating && shop.reviewCount && (
+            <p>
+              {shop.rating}/5 từ {shop.reviewCount} đánh giá Google
+            </p>
+          )}
+        </div>
+        <div className="footer-actions">
+          {zalo && (
+            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-zalo">
+              Nhắn Zalo cho shop
+            </a>
+          )}
+          {tel && (
+            <a href={tel} className="btn btn-alt">
+              Gọi {shop.phone}
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="container footer-grid">
+        <div className="footer-about">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/logo-round.png" alt={SHOP.name} width={148} height={148} loading="lazy" />
+          <p>
+            <RichText text={footer.tagline} />
           </p>
         </div>
-
-        {columns.map((col, i) => (
+        {(footer.columns ?? []).map((col, i) => (
           <div className="footer-col" key={i}>
-            <span className="footer-head">{col.title}</span>
+            <h3>{col.title}</h3>
             {col.links.map((link, j) => (
               <Link key={j} href={link.href}>
                 {link.label}
               </Link>
             ))}
-            {/* Ghi chú bảo mật đặt ở cột cuối, theo bản thiết kế */}
-            {i === columns.length - 1 && footer.privacyNote && (
-              <p style={{ fontSize: 'var(--text-sm)', paddingTop: 'var(--sp-2)' }}>
-                <RichText text={footer.privacyNote} />
-              </p>
-            )}
           </div>
         ))}
       </div>
 
-      <div className="container">
-        <div className="footer-bottom">
-          <span>
-            © {new Date().getFullYear()} {SHOP.name}
-          </span>
-          <span>{shop.businessInfo}</span>
-          <Link href="/admin" rel="nofollow">
-            Quản trị
-          </Link>
-        </div>
+      <div className="container footer-bottom">
+        <p>
+          <RichText text={footer.privacyNote} />
+        </p>
+        <span>
+          © {new Date().getFullYear()} {SHOP.name}
+          {shop.businessInfo && <> · {shop.businessInfo}</>}
+        </span>
+        <Link href="/admin" rel="nofollow">
+          Dành cho admin
+        </Link>
       </div>
     </footer>
   );
 }
 
-export function SectionHeading({
-  eyebrow,
-  title,
-  href,
-  linkLabel,
-}: {
-  eyebrow?: string;
-  title: string;
-  href?: string;
-  linkLabel?: string;
-}) {
+export function SectionHeading({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'flex-end',
-        justifyContent: 'space-between',
-        gap: 'var(--sp-6)',
-        paddingBottom: 22,
-        flexWrap: 'wrap',
-      }}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
-        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-        <h2 style={{ fontSize: 'var(--h2)', fontWeight: 700 }}>{title}</h2>
-      </div>
+    <div className="section-head">
+      <h2>{title}</h2>
       {href && linkLabel && (
-        <Link href={href} style={{ fontSize: 'var(--text-base)', fontWeight: 600, paddingBottom: 6 }}>
-          {linkLabel} <IconArrowRight size={14} />
+        <Link href={href} className="link">
+          {linkLabel}
         </Link>
       )}
     </div>

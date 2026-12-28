@@ -25,6 +25,19 @@ export const STATUS_LABEL: Record<ItemStatus, string> = {
   RETURNED: 'Đã trả lại',
 };
 
+/**
+ * Luồng trạng thái, dùng chung cho máy chủ (chặn bước sai) và form (chỉ hiện bước đi được).
+ *
+ * DRAFT -> AVAILABLE -> RESERVED -> SOLD -> RETURNED -> AVAILABLE
+ */
+export const NEXT_STATUSES: Record<ItemStatus, readonly ItemStatus[]> = {
+  DRAFT: ['AVAILABLE'],
+  AVAILABLE: ['DRAFT', 'RESERVED', 'SOLD'],
+  RESERVED: ['AVAILABLE', 'SOLD'],
+  SOLD: ['RETURNED'],
+  RETURNED: ['AVAILABLE'],
+};
+
 export const SOURCE_LABEL: Record<ItemSource, string> = {
   NEW_STOCK: 'Hàng mới',
   PURCHASED: 'Shop thu mua',
@@ -49,8 +62,8 @@ export interface ItemCard {
   brandName?: string | null;
   categoryName: string;
   categorySlug: string;
-  conditionGrade: ConditionGrade;
-  conditionLabel: string;
+  /** null: chủ shop chưa xếp mức, trang khách ẩn đi. */
+  conditionGrade?: ConditionGrade | null;
   weightGrams?: number | null;
   yearMade?: number | null;
   madeIn?: string | null;
@@ -147,15 +160,6 @@ export interface CategoryView {
   slug: string;
   parentId?: number | null;
   sortOrder: number;
-}
-
-export interface ModelOption {
-  id: number;
-  name: string;
-  slug: string;
-  brandName?: string | null;
-  categoryName: string;
-  unique: boolean;
 }
 
 export interface ApiError {

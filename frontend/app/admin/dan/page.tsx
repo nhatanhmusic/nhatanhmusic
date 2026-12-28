@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { StatusPill } from '@/components/ui/ConditionBadge';
 import { adminApi } from '@/lib/api';
-import { formatVnd, formatWeight } from '@/lib/format';
+import { formatVnd } from '@/lib/format';
 import { readToken } from '@/lib/session';
 import { STATUS_LABEL, type ItemCard, type ItemStatus } from '@/lib/types';
 
@@ -61,11 +61,11 @@ export default function AdminInventoryPage() {
       subtitle={`${total} cây trong kho`}
       actions={
         <Link href="/admin/dan/moi" className="btn btn-sm">
-          + Thêm cây đàn
+          Thêm sản phẩm
         </Link>
       }
     >
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', paddingBottom: 'var(--sp-5)' }}>
+      <div className="admin-filters">
         {STATUSES.map((s) => (
           <button
             key={s}
@@ -77,10 +77,8 @@ export default function AdminInventoryPage() {
             {s === 'ALL' ? 'Tất cả' : STATUS_LABEL[s]}
           </button>
         ))}
-        <div style={{ flexGrow: 1 }} />
         <input
           className="input"
-          style={{ width: 260, height: 42 }}
           placeholder="Tìm theo tên, SKU, serial…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -95,19 +93,17 @@ export default function AdminInventoryPage() {
       ) : items.length === 0 ? (
         <div className="empty">
           <b>Không có cây nào khớp.</b>
-          <span style={{ color: 'var(--color-muted)' }}>Đổi bộ lọc hoặc thêm cây mới.</span>
+          <span>Đổi bộ lọc hoặc thêm cây mới.</span>
         </div>
       ) : (
-        <table className="data-table">
+        <div className="table-wrap">
+        <table className="data-table stock-table">
           <thead>
             <tr>
               <th>Ảnh</th>
-              <th>SKU</th>
               <th>Tên</th>
-              <th>Tình trạng</th>
-              <th>Cân</th>
+              <th className="wide-only">Hãng</th>
               <th>Giá</th>
-              <th>Khuyết điểm</th>
               <th>Trạng thái</th>
               <th />
             </tr>
@@ -116,36 +112,31 @@ export default function AdminInventoryPage() {
             {items.map((item) => (
               <tr key={item.id}>
                 <td>
-                  <div className="media" style={{ width: 56, height: 56, borderRadius: 'var(--radius)' }}>
+                  <div className="thumb">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.mainPhotoUrl ?? '/media/placeholder/main-1.webp'} alt="" />
+                    <img src={item.mainPhotoUrl ?? '/media/placeholder/item.webp'} alt="" />
                   </div>
                 </td>
-                <td style={{ fontFamily: 'var(--font-display)', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {item.sku}
-                </td>
-                <td style={{ minWidth: 220 }}>{item.title}</td>
                 <td>
-                  <span className={`grade g-${item.conditionGrade}`}>{item.conditionLabel}</span>
+                  <Link href={`/admin/dan/${item.id}`}>{item.title}</Link>
+                  <div className="field-hint">{item.sku}</div>
                 </td>
-                <td style={{ whiteSpace: 'nowrap' }}>{formatWeight(item.weightGrams) ?? '—'}</td>
+                <td className="wide-only">{item.brandName ?? '—'}</td>
                 <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatVnd(item.priceVnd)}</td>
-                <td style={{ textAlign: 'center' }}>{item.flawCount}</td>
                 <td>
                   <StatusPill status={item.status} />
                 </td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                <td className="actions">
                   {item.status === 'DRAFT' && (
                     <button
                       type="button"
                       className="pill"
-                      style={{ marginRight: 8 }}
                       onClick={() => publish(item)}
                     >
                       Lên kệ
                     </button>
                   )}
-                  <Link href={`/admin/dan/${item.id}`} style={{ fontWeight: 600 }}>
+                  <Link href={`/admin/dan/${item.id}`} className="link">
                     Sửa
                   </Link>
                 </td>
@@ -153,6 +144,7 @@ export default function AdminInventoryPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </AdminShell>
   );

@@ -3,7 +3,7 @@
 Web trưng bày đàn + xưởng setup. Khách xem đàn đang có rồi **nhắn Zalo cho shop để mua**;
 web không nhận đặt hàng hay thanh toán. Chủ shop tự thêm đàn, ảnh và sửa nội dung ở `/admin`.
 
-Giao diện dựng lại từ `frontend/design/` (12 màn HTML thật + `tokens.css`).
+Màu, cỡ chữ, khoảng cách nằm ở `frontend/styles/tokens.css`; trang khách ở `site.css`, khu admin ở `admin.css`.
 
 ---
 
@@ -43,7 +43,7 @@ nhatanh/
 │   ├── db/migration/            cấu trúc database, chạy theo thứ tự V1, V2…
 │   ├── scripts/                 chạy ở máy, chạy migration
 │   ├── styles/tokens.css        bản gốc từ thiết kế — mọi màu, cỡ chữ lấy từ đây
-│   └── design/                  bản thiết kế HTML để đối chiếu khi sửa giao diện
+│   └── design/                  bản thiết kế HTML đầu tiên, giữ để tham khảo
 ├── chay-web.cmd
 └── backend/                     bản Spring Boot cũ, xóa sau khi bản mới chạy ổn trên mạng
 ```
@@ -59,7 +59,7 @@ Chia theo **nghiệp vụ**, không chia theo `controllers/` `services/` `entiti
 | Một cây đàn = một dòng `items`, tách khỏi `product_models` | `V1__catalog.sql` |
 | Tiền là `BIGINT` đơn vị đồng, không bao giờ dùng số thực | `items.price_vnd`, `formatVnd()` |
 | Đổi trạng thái chỉ qua một cửa duy nhất | `statusChange` trong `lib/server/admin-items.ts` |
-| Sáu mức tình trạng, không thêm bớt | `tokens.css`, `types.ts` |
+| Sáu mức tình trạng, không thêm bớt; chưa xếp mức thì không hiện | `tokens.css`, `types.ts` |
 | Khuyết điểm ghi thành bảng riêng để giữ được cam kết hoàn tiền | `item_flaws`, `FlawList.tsx` |
 | Xóa mềm bằng `deleted_at`, không `DELETE` thật | `deleteItem` trong `lib/server/admin-items.ts` |
 | Chặn `/admin` ở cả middleware lẫn API | `middleware.ts`, `requireStaff` trong `lib/server/auth.ts` |
@@ -79,9 +79,9 @@ PUT /api/v1/admin/items/11/status  {"status":"DRAFT"}
 
 | Thứ cần sửa | Sửa ở đâu |
 |---|---|
-| Từng cây đàn: giá, tình trạng, cân nặng, ảnh, khuyết điểm | `/admin/dan` |
+| Thêm sản phẩm: ảnh, tên, hãng, giá, loại, mô tả. Phần còn lại nằm trong "Thêm chi tiết", để trống thì trang khách ẩn đi | `/admin/dan` |
 | Phiếu kiểm tra 32 điểm của từng cây | `/admin/dan/{id}` — khối dưới cùng |
-| Model sản phẩm, thông số kỹ thuật | `/admin/model` |
+| Thông số kỹ thuật theo model (hiếm khi cần, không có trong menu; model tự tạo khi thêm sản phẩm) | `/admin/model` |
 | Hãng và danh mục (quyết định menu trên web) | `/admin/danh-muc` |
 | Hotline, địa chỉ, giờ mở cửa, tiêu đề trang chủ, giá dịch vụ, khóa học, đánh giá, dải cam kết | `/admin/noi-dung` |
 

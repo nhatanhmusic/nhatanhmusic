@@ -121,9 +121,9 @@ export function buildNav(
     };
   });
 
-  // Hai mục này thuộc Giai đoạn 3 và 5, chưa có trang nên chưa gắn menu con.
   entries.push({ label: 'Setup & Sửa chữa', href: '/dich-vu' });
   entries.push({ label: 'Khóa học', href: '/khoa-hoc' });
+  entries.push({ label: 'Bán đàn cho shop', href: '/ban-dan' });
 
   return entries;
 }

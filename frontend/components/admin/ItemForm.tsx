@@ -2,270 +2,387 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { PhotoUploader, useMediaStatus } from '@/components/admin/PhotoUploader';
+import { PhotoPicker, fromSaved, uploadPhoto, useMediaStatus, type PickedPhoto } from '@/components/admin/PhotoPicker';
 import { RichTextarea } from '@/components/admin/RichTextarea';
 import { ApiRequestError, adminApi } from '@/lib/api';
+import { formatVnd } from '@/lib/format';
 import { readToken } from '@/lib/session';
 import {
   GRADE_LABEL,
   GRADE_ORDER,
-  PHOTO_KIND_LABEL,
+  NEXT_STATUSES,
   SOURCE_LABEL,
   STATUS_LABEL,
+  type BrandRow,
+  type CategoryRow,
   type ConditionGrade,
   type ItemDetail,
   type ItemSource,
   type ItemStatus,
-  type ModelOption,
-  type PhotoKind,
 } from '@/lib/types';
 
-type PhotoRow = { key: string; kind: PhotoKind; altText: string };
 type FlawRow = { title: string; description: string };
 
-/** 5 góc bắt buộc chụp cho mỗi cây (mục 15 của kế hoạch build). */
-const REQUIRED_ANGLES: PhotoKind[] = ['MAIN', 'BACK', 'HEADSTOCK', 'BRIDGE', 'FRETBOARD'];
+const NO_BRAND = 'none';
+const NEW_BRAND = 'new';
 
-function emptyPhotos(): PhotoRow[] {
-  return REQUIRED_ANGLES.map((kind) => ({ key: '', kind, altText: '' }));
-}
+/** Ô trên form ứng với tên trường nào trong lỗi máy chủ trả về. */
+const ERROR_FIELD: Record<string, string> = { brand: 'brandId', newBrand: 'brandId', price: 'priceVnd', compareAtPrice: 'compareAtPriceVnd' };
 
-export function ItemForm({ existing }: { existing?: ItemDetail }) {
+const numberOrNull = (value: string) => {
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : null;
+};
+
+/**
+ * Đăng một sản phẩm: ảnh, tên, hãng, loại, giá, mô tả rồi bấm một nút.
+ * Mã sản phẩm và đường dẫn để web tự đặt; phần còn lại nằm trong "Thêm chi tiết".
+ */
+export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved?: (item: ItemDetail) => void }) {
   const router = useRouter();
-  const [models, setModels] = useState<ModelOption[]>([]);
   const media = useMediaStatus();
+  const [brands, setBrands] = useState<BrandRow[]>([]);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  /** Cây đã tạo nhưng tải ảnh dở: bấm lại thì làm tiếp cây đó, không tạo cây thứ hai. */
+  const [createdId, setCreatedId] = useState<number | null>(null);
 
+  const card = existing?.card;
   const [form, setForm] = useState({
-    productModelId: existing ? String(models.find(() => false)?.id ?? '') : '',
-    sku: existing?.card.sku ?? '',
-    serialNo: existing?.serialNo ?? '',
-    title: existing?.card.title ?? '',
-    slug: existing?.card.slug ?? '',
+    title: card?.title ?? '',
+    categoryId: '',
+    brand: '',
+    newBrand: '',
+    price: card ? String(card.priceVnd) : '',
     summary: existing?.summary ?? '',
-    conditionGrade: (existing?.card.conditionGrade ?? 'EXCELLENT') as ConditionGrade,
-    weightGrams: existing?.card.weightGrams ? String(existing.card.weightGrams) : '',
-    yearMade: existing?.card.yearMade ? String(existing.card.yearMade) : '',
-    madeIn: existing?.card.madeIn ?? '',
-    priceVnd: existing ? String(existing.card.priceVnd) : '',
-    compareAtPriceVnd: existing?.card.compareAtPriceVnd ? String(existing.card.compareAtPriceVnd) : '',
-    status: (existing?.card.status ?? 'DRAFT') as ItemStatus,
-    source: (existing?.card.source ?? 'PURCHASED') as ItemSource,
-    acceptsOffers: existing?.card.acceptsOffers ?? false,
+    status: (card?.status ?? 'AVAILABLE') as ItemStatus,
+    conditionGrade: (card?.conditionGrade ?? null) as ConditionGrade | null,
+    weightGrams: card?.weightGrams ? String(card.weightGrams) : '',
+    yearMade: card?.yearMade ? String(card.yearMade) : '',
+    madeIn: card?.madeIn ?? '',
+    serialNo: existing?.serialNo ?? '',
+    sku: card?.sku ?? '',
+    compareAtPrice: card?.compareAtPriceVnd ? String(card.compareAtPriceVnd) : '',
+    source: (card?.source ?? 'PURCHASED') as ItemSource,
+    acceptsOffers: card?.acceptsOffers ?? false,
   });
-
-  const [photos, setPhotos] = useState<PhotoRow[]>(
-    existing && existing.photos.length > 0
-      ? existing.photos.map((p) => ({ key: p.key, kind: p.kind, altText: p.altText ?? '' }))
-      : emptyPhotos(),
-  );
-
+  const [photos, setPhotos] = useState<PickedPhoto[]>(() => fromSaved(existing?.photos ?? []));
   const [flaws, setFlaws] = useState<FlawRow[]>(
     existing?.flaws.map((f) => ({ title: f.title, description: f.description ?? '' })) ?? [],
   );
 
+  const busy = progress !== null;
+  const isDraft = !existing || existing.card.status === 'DRAFT';
+  const currentCategory = card?.categorySlug;
+  const currentBrand = card ? (card.brandName ?? null) : undefined;
+
   useEffect(() => {
     const token = readToken();
     if (!token) return;
-    adminApi
-      .models(token)
-      .then((list) => {
-        const unique = list.filter((m) => m.unique);
-        setModels(unique);
-        setForm((f) => {
-          if (f.productModelId) return f;
-          const match = existing
-            ? unique.find((m) => m.slug === existing.modelSlug)
-            : undefined;
-          return { ...f, productModelId: String(match?.id ?? unique[0]?.id ?? '') };
-        });
+    Promise.all([adminApi.brands(token), adminApi.categories(token)])
+      .then(([brandRows, categoryRows]) => {
+        setBrands(brandRows);
+        setCategories(categoryRows);
+        setForm((f) => ({
+          ...f,
+          categoryId: f.categoryId || String(categoryRows.find((c) => c.slug === currentCategory)?.id ?? ''),
+          brand:
+            f.brand ||
+            (currentBrand === null ? NO_BRAND : String(brandRows.find((b) => b.name === currentBrand)?.id ?? '')),
+        }));
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Không tải được danh sách model.'));
-  }, [existing]);
+      .catch((err) => setError(err instanceof Error ? err.message : 'Không tải được danh sách hãng.'));
+  }, [currentCategory, currentBrand]);
 
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-
-  const numberOrNull = (value: string) => {
-    const digits = value.replace(/\D/g, '');
-    return digits ? Number(digits) : null;
+    clearError(ERROR_FIELD[key] ?? key);
   };
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  /** Sửa ô nào thì tắt báo lỗi của ô đó, và cả dòng báo lỗi chung. */
+  const clearError = (field: string) => {
+    if (!fieldErrors[field]) return;
+    setFieldErrors(({ [field]: _, ...rest }) => rest);
+    setError(null);
+  };
+
+  const fieldError = (field: string) =>
+    fieldErrors[field] && <span className="field-error">{fieldErrors[field]}</span>;
+
+  const body = (status: ItemStatus, list: PickedPhoto[]) => ({
+    title: form.title.trim(),
+    categoryId: form.categoryId ? Number(form.categoryId) : null,
+    brandId: /^\d+$/.test(form.brand) ? Number(form.brand) : null,
+    brandName: form.brand === NEW_BRAND ? form.newBrand.trim() : null,
+    priceVnd: numberOrNull(form.price),
+    summary: form.summary.trim() || null,
+    status,
+    slug: card?.slug ?? null,
+    sku: form.sku.trim() || null,
+    serialNo: form.serialNo.trim() || null,
+    conditionGrade: form.conditionGrade,
+    weightGrams: numberOrNull(form.weightGrams),
+    yearMade: numberOrNull(form.yearMade),
+    madeIn: form.madeIn.trim() || null,
+    compareAtPriceVnd: numberOrNull(form.compareAtPrice),
+    source: form.source,
+    acceptsOffers: form.acceptsOffers,
+    photos: list
+      .filter((p) => p.key)
+      .map((p, i) => ({
+        key: p.key,
+        kind: i === 0 ? 'MAIN' : p.kind === 'MAIN' ? 'OTHER' : p.kind,
+        altText: p.altText,
+      })),
+    flaws: flaws
+      .filter((f) => f.title.trim())
+      .map((f) => ({ title: f.title.trim(), description: f.description.trim() || null })),
+  });
+
+  /** Kiểm trước khi gửi: báo một lượt mọi ô còn thiếu. */
+  function missing(status: ItemStatus): Record<string, string> {
+    return {
+      ...(photos.some((p) => p.broken)
+        ? { photos: 'Có ảnh không mở được. Bỏ ảnh đó ra rồi lưu lại.' }
+        : isDraft && status === 'AVAILABLE' && photos.length === 0
+          ? { photos: 'Chọn ít nhất một ảnh.' }
+          : {}),
+      ...(form.title.trim() ? {} : { title: 'Nhập tên sản phẩm.' }),
+      ...(form.brand === '' ? { brandId: 'Chọn hãng.' } : {}),
+      ...(form.brand === NEW_BRAND && !form.newBrand.trim() ? { brandId: 'Nhập tên hãng.' } : {}),
+      ...(form.categoryId ? {} : { categoryId: 'Chọn loại sản phẩm.' }),
+      ...(numberOrNull(form.price) === null ? { priceVnd: 'Nhập giá bán.' } : {}),
+    };
+  }
+
+  async function save(status: ItemStatus) {
     const token = readToken();
     if (!token) {
       router.replace('/dang-nhap');
       return;
     }
+    const problems = missing(status);
+    setFieldErrors(problems);
+    if (Object.keys(problems).length > 0) {
+      setError(Object.values(problems).join(' '));
+      return;
+    }
 
-    setBusy(true);
     setError(null);
-    setFieldErrors({});
-
-    const body = {
-      productModelId: form.productModelId ? Number(form.productModelId) : null,
-      sku: form.sku.trim(),
-      serialNo: form.serialNo.trim() || null,
-      title: form.title.trim(),
-      slug: form.slug.trim() || null,
-      summary: form.summary.trim() || null,
-      conditionGrade: form.conditionGrade,
-      weightGrams: numberOrNull(form.weightGrams),
-      yearMade: numberOrNull(form.yearMade),
-      madeIn: form.madeIn.trim() || null,
-      priceVnd: numberOrNull(form.priceVnd),
-      compareAtPriceVnd: numberOrNull(form.compareAtPriceVnd),
-      status: form.status,
-      source: form.source,
-      acceptsOffers: form.acceptsOffers,
-      photos: photos
-        .filter((p) => p.key.trim())
-        .map((p) => ({ key: p.key.trim(), kind: p.kind, altText: p.altText.trim() || null })),
-      flaws: flaws
-        .filter((f) => f.title.trim())
-        .map((f) => ({ title: f.title.trim(), description: f.description.trim() || null })),
-    };
-
+    setProgress('Đang lưu…');
+    let id = card?.id ?? createdId;
+    let list = photos;
     try {
-      const saved = existing
-        ? await adminApi.update(token, existing.card.id, body)
-        : await adminApi.create(token, body);
-      router.push(`/admin/dan/${saved.card.id}?saved=1`);
-      router.refresh();
-    } catch (err) {
-      if (err instanceof ApiRequestError) {
-        setError(err.message);
-        if (err.fields) setFieldErrors(err.fields);
-      } else {
-        setError('Không lưu được. Kiểm tra lại mạng rồi thử lại.');
+      const pending = photos.filter((p) => !p.key && p.file);
+      // Ảnh cần mã số của cây để đặt tên file, nên tạo bản nháp trước rồi mới tải ảnh.
+      if (id === null && pending.length > 0) {
+        id = (await adminApi.create(token, body('DRAFT', []))).card.id;
+        setCreatedId(id);
       }
-    } finally {
-      setBusy(false);
+      for (const [i, photo] of pending.entries()) {
+        setProgress(`Đang tải ảnh ${i + 1}/${pending.length}…`);
+        const key = await uploadPhoto(token, id!, photo.file!);
+        list = list.map((p) => (p.id === photo.id ? { ...p, key } : p));
+        setPhotos(list); // Tải tới đâu nhớ tới đó, lỗi giữa chừng thì chỉ tải nốt phần còn lại.
+      }
+
+      setProgress('Đang lưu…');
+      const saved =
+        id === null
+          ? await adminApi.create(token, body(status, list))
+          : await adminApi.update(token, id, body(status, list));
+      if (onSaved) {
+        onSaved(saved);
+        setProgress(null);
+      } else {
+        window.scrollTo({ top: 0 });
+        router.push(`/admin/dan/${saved.card.id}?saved=1`);
+      }
+    } catch (err) {
+      const reason =
+        err instanceof ApiRequestError
+          ? [err.message, ...Object.values(err.fields ?? {})].join(' ')
+          : err instanceof Error
+            ? err.message
+            : 'Kiểm tra lại mạng.';
+      if (err instanceof ApiRequestError && err.fields) setFieldErrors(err.fields);
+      setError(
+        !existing && id !== null
+          ? `${reason} Thông tin đã lưu thành bản nháp, chưa hiện trên web. Bấm lại nút bên dưới để làm tiếp.`
+          : reason,
+      );
+      setProgress(null);
     }
   }
 
   async function remove() {
     const token = readToken();
     if (!token || !existing) return;
-    if (!confirm(`Xóa mềm cây "${existing.card.title}"? Dữ liệu vẫn giữ trong database.`)) return;
+    if (!confirm(`Xóa "${existing.card.title}" khỏi web?`)) return;
     try {
       await adminApi.remove(token, existing.card.id);
       router.push('/admin/dan');
-      router.refresh();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Không xóa được.');
     }
   }
 
-  const err = (field: string) => fieldErrors[field];
-
   return (
-    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-6)' }}>
-      {error && <div className="notice">{error}</div>}
+    <form
+      className="item-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy) save(isDraft ? 'AVAILABLE' : form.status);
+      }}
+    >
+      <section className="card item-form-card">
+        <div className="field">
+          <span className="field-label">Ảnh sản phẩm</span>
+          <PhotoPicker
+            photos={photos}
+            onChange={(update) => {
+              setPhotos(update);
+              clearError('photos');
+            }}
+            disabled={busy || media?.configured === false}
+          />
+          {fieldError('photos')}
+          <span className="field-hint">
+            {media?.configured === false
+              ? 'Kho ảnh Cloudflare R2 chưa được cấu hình nên chưa tải ảnh lên được.'
+              : 'Chọn nhiều ảnh cùng lúc được. Ảnh đầu tiên là ảnh bìa.'}
+          </span>
+        </div>
 
-      <div className="grid-2" style={{ alignItems: 'start', gap: 'var(--sp-6)' }}>
-        {/* ── Thông tin cây đàn ── */}
-        <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Cây đàn này</h2>
+        <label className="field">
+          <span className="field-label">Tên sản phẩm</span>
+          <input
+            className="input"
+            value={form.title}
+            maxLength={240}
+            onChange={(e) => set('title', e.target.value)}
+            placeholder="Yamaha Pacifica 112V màu đỏ"
+          />
+          {fieldError('title')}
+        </label>
+
+        <div className="grid-2" style={{ gap: 16 }}>
+          <div className="field">
+            <label className="field-label" htmlFor="item-brand">
+              Hãng
+            </label>
+            <select id="item-brand" className="input" value={form.brand} onChange={(e) => set('brand', e.target.value)}>
+              <option value="">Chọn hãng</option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+              <option value={NEW_BRAND}>+ Hãng khác (gõ tên)</option>
+              <option value={NO_BRAND}>Không rõ hãng</option>
+            </select>
+            {form.brand === NEW_BRAND && (
+              <input
+                className="input"
+                value={form.newBrand}
+                maxLength={120}
+                onChange={(e) => set('newBrand', e.target.value)}
+                placeholder="Tên hãng, ví dụ Martin"
+                aria-label="Tên hãng mới"
+                autoFocus
+              />
+            )}
+            {fieldError('brandId')}
+          </div>
 
           <label className="field">
-            <span className="field-label">Model *</span>
+            <span className="field-label">Giá bán (đồng)</span>
+            <input
+              className="input"
+              inputMode="numeric"
+              value={form.price}
+              onChange={(e) => set('price', e.target.value)}
+              placeholder="8500000"
+            />
+            {fieldError('priceVnd') || (
+              <span className="field-hint">
+                {numberOrNull(form.price) === null ? 'Gõ đủ số 0.' : `Khách sẽ thấy: ${formatVnd(numberOrNull(form.price))}`}
+              </span>
+            )}
+          </label>
+        </div>
+
+        <div className="field" role="group" aria-label="Loại sản phẩm">
+          <span className="field-label">Loại</span>
+          <div className="pill-row">
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`pill item-form-pill${form.categoryId === String(c.id) ? ' pill-on' : ''}`}
+                onClick={() => set('categoryId', String(c.id))}
+                aria-pressed={form.categoryId === String(c.id)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          {fieldError('categoryId')}
+        </div>
+
+        <div className="field">
+          <span className="field-label">Mô tả</span>
+          <RichTextarea
+            value={form.summary}
+            onChange={(next) => set('summary', next)}
+            placeholder="Đàn thế nào, âm thanh ra sao, có gì đi kèm…"
+          />
+        </div>
+
+        {!isDraft && (
+          <label className="field">
+            <span className="field-label">Trạng thái</span>
             <select
               className="input"
-              value={form.productModelId}
-              onChange={(e) => set('productModelId', e.target.value)}
-              required
+              value={form.status}
+              onChange={(e) => set('status', e.target.value as ItemStatus)}
             >
-              <option value="">— chọn model —</option>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.brandName ? `${m.brandName} · ` : ''}
-                  {m.name}
+              {[existing.card.status, ...NEXT_STATUSES[existing.card.status]].map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABEL[s]}
                 </option>
               ))}
             </select>
-            {err('productModelId') && <span className="field-error">{err('productModelId')}</span>}
           </label>
+        )}
+      </section>
 
-          <label className="field">
-            <span className="field-label">Tiêu đề hiển thị *</span>
-            <input
-              className="input"
-              value={form.title}
-              onChange={(e) => set('title', e.target.value)}
-              placeholder="Fender Player Stratocaster MIM — 3-Color Sunburst"
-              required
-            />
-            {err('title') && <span className="field-error">{err('title')}</span>}
-          </label>
+      <details className="card item-form-more">
+        <summary>Thêm chi tiết (không bắt buộc)</summary>
+        <div className="item-form-card">
+          <span className="field-hint">Ô nào để trống thì trang khách không hiện dòng đó.</span>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label className="field">
-              <span className="field-label">SKU *</span>
-              <input
-                className="input"
-                value={form.sku}
-                onChange={(e) => set('sku', e.target.value)}
-                placeholder="NA-EG-0231"
-                required
-              />
-              {err('sku') && <span className="field-error">{err('sku')}</span>}
-            </label>
-            <label className="field">
-              <span className="field-label">Số serial</span>
-              <input
-                className="input"
-                value={form.serialNo}
-                onChange={(e) => set('serialNo', e.target.value)}
-                placeholder="MX19045512"
-              />
-            </label>
-          </div>
-
-          <label className="field">
-            <span className="field-label">Đường dẫn (slug)</span>
-            <input
-              className="input"
-              value={form.slug}
-              onChange={(e) => set('slug', e.target.value)}
-              placeholder="để trống thì tự sinh từ tiêu đề + SKU"
-            />
-            <span className="field-hint">/dan/{form.slug || 'tu-sinh-tu-tieu-de-va-sku'}</span>
-          </label>
-
-          <div className="field">
-            <span className="field-label">Mô tả riêng của cây này</span>
-            <RichTextarea
-              value={form.summary}
-              onChange={(next) => set('summary', next)}
-              placeholder="Cây này về từ đâu, đã làm gì cho nó, phím còn bao nhiêu…"
-            />
-          </div>
-
-          <div className="field">
-            <span className="field-label">Mức tình trạng *</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div className="field" role="group" aria-label="Tình trạng">
+            <span className="field-label">Tình trạng</span>
+            <div className="pill-row">
               {GRADE_ORDER.map((grade) => (
                 <button
                   key={grade}
                   type="button"
-                  className={`pill${form.conditionGrade === grade ? ' pill-on' : ''}`}
-                  onClick={() => set('conditionGrade', grade)}
+                  className={`pill item-form-pill${form.conditionGrade === grade ? ' pill-on' : ''}`}
+                  onClick={() => set('conditionGrade', form.conditionGrade === grade ? null : grade)}
                   aria-pressed={form.conditionGrade === grade}
                 >
                   {GRADE_LABEL[grade]}
                 </button>
               ))}
             </div>
-            <span className="field-hint">
-              Phân vân giữa hai mức thì chọn mức thấp hơn — thà khách nhận đàn đẹp hơn mong đợi.
-            </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+          <div className="grid-3" style={{ gap: 16 }}>
             <label className="field">
               <span className="field-label">Cân nặng (gram)</span>
               <input
@@ -275,10 +392,10 @@ export function ItemForm({ existing }: { existing?: ItemDetail }) {
                 onChange={(e) => set('weightGrams', e.target.value)}
                 placeholder="3520"
               />
-              {err('weightGrams') && <span className="field-error">{err('weightGrams')}</span>}
+              {fieldError('weightGrams')}
             </label>
             <label className="field">
-              <span className="field-label">Năm SX</span>
+              <span className="field-label">Năm sản xuất</span>
               <input
                 className="input"
                 inputMode="numeric"
@@ -286,73 +403,51 @@ export function ItemForm({ existing }: { existing?: ItemDetail }) {
                 onChange={(e) => set('yearMade', e.target.value)}
                 placeholder="2019"
               />
+              {fieldError('yearMade')}
             </label>
             <label className="field">
-              <span className="field-label">Nơi SX</span>
+              <span className="field-label">Nơi sản xuất</span>
               <input
                 className="input"
                 value={form.madeIn}
+                maxLength={80}
                 onChange={(e) => set('madeIn', e.target.value)}
-                placeholder="Mexico"
+                placeholder="Indonesia"
               />
             </label>
-          </div>
-          <span className="field-hint">
-            Cân từng cây và ghi số vào — người đau vai chọn đàn bằng đúng con số này, và không shop
-            Việt Nam nào làm.
-          </span>
-        </section>
-
-        {/* ── Giá & trạng thái ── */}
-        <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Giá &amp; trạng thái</h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <label className="field">
-              <span className="field-label">Giá bán (đồng) *</span>
+              <span className="field-label">Giá cũ (gạch ngang)</span>
               <input
                 className="input"
                 inputMode="numeric"
-                value={form.priceVnd}
-                onChange={(e) => set('priceVnd', e.target.value)}
-                placeholder="18900000"
-                required
+                value={form.compareAtPrice}
+                onChange={(e) => set('compareAtPrice', e.target.value)}
+                placeholder="9500000"
               />
-              {err('priceVnd') && <span className="field-error">{err('priceVnd')}</span>}
             </label>
             <label className="field">
-              <span className="field-label">Giá gạch ngang</span>
+              <span className="field-label">Số serial</span>
               <input
                 className="input"
-                inputMode="numeric"
-                value={form.compareAtPriceVnd}
-                onChange={(e) => set('compareAtPriceVnd', e.target.value)}
-                placeholder="21500000"
+                value={form.serialNo}
+                maxLength={120}
+                onChange={(e) => set('serialNo', e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Mã sản phẩm</span>
+              <input
+                className="input"
+                value={form.sku}
+                maxLength={60}
+                onChange={(e) => set('sku', e.target.value)}
+                placeholder="Để trống, web tự đặt"
               />
             </label>
           </div>
-          <span className="field-hint">Nhập số nguyên đơn vị đồng, không dấu chấm. 18900000 = 18.900.000₫.</span>
 
           <label className="field">
-            <span className="field-label">Trạng thái</span>
-            <select
-              className="input"
-              value={form.status}
-              onChange={(e) => set('status', e.target.value as ItemStatus)}
-            >
-              {(Object.keys(STATUS_LABEL) as ItemStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
-              ))}
-            </select>
-            <span className="field-hint">
-              Chỉ đi được theo luồng DRAFT → Đang bán → Đã giữ → Đã bán. Bước sai sẽ báo lỗi.
-            </span>
-          </label>
-
-          <label className="field">
-            <span className="field-label">Nguồn gốc</span>
+            <span className="field-label">Nguồn hàng</span>
             <select
               className="input"
               value={form.source}
@@ -373,203 +468,74 @@ export function ItemForm({ existing }: { existing?: ItemDetail }) {
               onChange={(e) => set('acceptsOffers', e.target.checked)}
             />
             <span className="box">{form.acceptsOffers && '✓'}</span>
-            Cho khách trả giá cây này
+            Cho khách trả giá qua Zalo
           </label>
-        </section>
-      </div>
 
-      {/* ── Ảnh ── */}
-      <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Ảnh — 5 góc</h2>
-          <p className="field-hint" style={{ paddingTop: 4 }}>
-            Toàn thân, lưng, đầu cần, cầu đàn, mặt phím. Đặt đàn trước tường trơn sáng màu, chụp ban
-            ngày cạnh cửa sổ là đủ đẹp. Ảnh tự thu nhỏ trong trình duyệt trước khi tải lên, bản gốc
-            vẫn được giữ.
-          </p>
-          {!existing && (
-            <p className="notice" style={{ marginTop: 8 }}>
-              Tạo cây đàn trước, rồi mở lại để tải ảnh — ảnh cần mã số của cây để đặt tên file.
-            </p>
-          )}
-          {existing && media && !media.configured && (
-            <p className="notice" style={{ marginTop: 8 }}>
-              Chưa cấu hình kho ảnh Cloudflare R2 trên máy chủ, nên chưa tải ảnh lên được. Tạm thời
-              trang sẽ hiện ô chờ ảnh. Người kỹ thuật cần điền R2_ACCOUNT_ID / R2_ACCESS_KEY /
-              R2_SECRET_KEY / R2_BUCKET rồi khởi động lại web.
-            </p>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {photos.map((photo, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: existing && media?.configured ? '150px 1fr 1fr auto 44px' : '150px 1fr 1fr 44px',
-                gap: 10,
-                alignItems: 'end',
-              }}
-            >
-              <label className="field">
-                {i === 0 && <span className="field-label">Góc</span>}
-                <select
+          <div className="field">
+            <span className="field-label">Vết xước, khuyết điểm</span>
+            {flaws.map((flaw, i) => (
+              <div key={i} className="flaw-row">
+                <input
                   className="input"
-                  value={photo.kind}
-                  onChange={(e) => {
-                    const next = [...photos];
-                    next[i] = { ...photo, kind: e.target.value as PhotoKind };
-                    setPhotos(next);
-                  }}
+                  value={flaw.title}
+                  maxLength={200}
+                  onChange={(e) => setFlaws(flaws.map((f, j) => (j === i ? { ...f, title: e.target.value } : f)))}
+                  placeholder="Xước nhẹ sau lưng đàn"
+                  aria-label="Khuyết điểm"
+                />
+                <input
+                  className="input"
+                  value={flaw.description}
+                  onChange={(e) => setFlaws(flaws.map((f, j) => (j === i ? { ...f, description: e.target.value } : f)))}
+                  placeholder="Ghi thêm (không bắt buộc)"
+                  aria-label="Ghi thêm về khuyết điểm"
+                />
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => setFlaws(flaws.filter((_, j) => j !== i))}
+                  aria-label="Xóa khuyết điểm"
                 >
-                  {(Object.keys(PHOTO_KIND_LABEL) as PhotoKind[]).map((k) => (
-                    <option key={k} value={k}>
-                      {PHOTO_KIND_LABEL[k]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                {i === 0 && <span className="field-label">Đường dẫn ảnh (tự điền khi tải lên)</span>}
-                <input
-                  className="input"
-                  value={photo.key}
-                  onChange={(e) => {
-                    const next = [...photos];
-                    next[i] = { ...photo, key: e.target.value };
-                    setPhotos(next);
-                  }}
-                  placeholder="items/1/main-1.webp"
-                />
-              </label>
-              <label className="field">
-                {i === 0 && <span className="field-label">Mô tả ảnh (alt)</span>}
-                <input
-                  className="input"
-                  value={photo.altText}
-                  onChange={(e) => {
-                    const next = [...photos];
-                    next[i] = { ...photo, altText: e.target.value };
-                    setPhotos(next);
-                  }}
-                  placeholder="Fender Player Stratocaster Sunburst — mặt trước"
-                />
-              </label>
-              {existing && media?.configured && (
-                <PhotoUploader
-                  itemId={existing.card.id}
-                  kind={photo.kind}
-                  index={i + 1}
-                  onUploaded={(key) => {
-                    const next = [...photos];
-                    next[i] = { ...photo, key };
-                    setPhotos(next);
-                  }}
-                />
-              )}
-              <button
-                type="button"
-                className="pill"
-                style={{ height: 'var(--control-h)' }}
-                onClick={() => setPhotos(photos.filter((_, j) => j !== i))}
-                aria-label="Xóa dòng ảnh"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-alt btn-sm"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() => setPhotos([...photos, { key: '', kind: 'OTHER', altText: '' }])}
-        >
-          + Thêm ảnh
-        </button>
-      </section>
-
-      {/* ── Khuyết điểm ── */}
-      <section className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>Khuyết điểm của đúng cây này</h2>
-          <p className="field-hint" style={{ paddingTop: 4 }}>
-            Shop cam kết: khách thấy một vết không có trong danh sách này thì shop nhận lại và hoàn
-            tiền. Cam kết đó chỉ giữ được nếu ghi đủ ở đây.
-          </p>
-        </div>
-
-        {flaws.length === 0 && (
-          <p className="field-hint">Chưa ghi khuyết điểm nào. Cây thật sự không có vết thì để trống.</p>
-        )}
-
-        {flaws.map((flaw, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr 44px', gap: 10, alignItems: 'end' }}>
-            <label className="field">
-              {i === 0 && <span className="field-label">Tiêu đề</span>}
-              <input
-                className="input"
-                value={flaw.title}
-                onChange={(e) => {
-                  const next = [...flaws];
-                  next[i] = { ...flaw, title: e.target.value };
-                  setFlaws(next);
-                }}
-                placeholder="Xước nhẹ mặt lưng, cạnh dưới"
-              />
-            </label>
-            <label className="field">
-              {i === 0 && <span className="field-label">Mô tả</span>}
-              <input
-                className="input"
-                value={flaw.description}
-                onChange={(e) => {
-                  const next = [...flaws];
-                  next[i] = { ...flaw, description: e.target.value };
-                  setFlaws(next);
-                }}
-                placeholder="Dài chừng 2cm, chỉ ở lớp sơn bóng, chưa tới gỗ."
-              />
-            </label>
+                  ✕
+                </button>
+              </div>
+            ))}
             <button
               type="button"
-              className="pill"
-              style={{ height: 'var(--control-h)' }}
-              onClick={() => setFlaws(flaws.filter((_, j) => j !== i))}
-              aria-label="Xóa khuyết điểm"
+              className="btn btn-alt btn-sm"
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => setFlaws([...flaws, { title: '', description: '' }])}
             >
-              ✕
+              + Thêm khuyết điểm
             </button>
           </div>
-        ))}
+        </div>
+      </details>
 
-        <button
-          type="button"
-          className="btn btn-alt btn-sm"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() => setFlaws([...flaws, { title: '', description: '' }])}
-        >
-          + Thêm khuyết điểm
-        </button>
-      </section>
+      {error && (
+        <div className="notice" role="alert">
+          {error}
+        </div>
+      )}
 
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+      <div className="btn-row">
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? 'Đang lưu…' : existing ? 'Lưu thay đổi' : 'Tạo cây đàn'}
+          {progress ?? (isDraft ? 'Đăng lên web' : 'Lưu thay đổi')}
         </button>
-        <button type="button" className="btn btn-alt" onClick={() => router.back()}>
-          Hủy
-        </button>
+        {isDraft && (
+          <button type="button" className="btn btn-alt" disabled={busy} onClick={() => save('DRAFT')}>
+            Lưu nháp
+          </button>
+        )}
         {existing && (
           <button
             type="button"
-            className="btn btn-alt"
-            style={{ marginLeft: 'auto', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
+            className="btn btn-danger"
+            style={{ marginLeft: 'auto' }}
+            disabled={busy}
             onClick={remove}
           >
-            Xóa cây này
+            Xóa
           </button>
         )}
       </div>

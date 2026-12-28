@@ -52,13 +52,15 @@ export async function presignPhoto(itemId: number, input: PresignInput) {
   const kind = clean(input.kind) || 'other';
   const index = Math.max(1, Math.trunc(Number(input.index)) || 1);
   let key: string;
-  let contentType = 'image/webp';
+  // Safari không xuất được WebP nên gửi JPEG.
+  const jpeg = input.contentType === 'image/jpeg';
+  let contentType = jpeg ? 'image/jpeg' : 'image/webp';
   if (input.variant === 'original') {
     // Bản gốc giữ nguyên, không bao giờ xóa.
     key = `items/${itemId}/original/${crypto.randomUUID()}.${clean(input.extension) || 'jpg'}`;
     contentType = typeof input.contentType === 'string' ? input.contentType : 'image/jpeg';
   } else {
-    key = `items/${itemId}/${input.variant === 'thumb' ? 'thumb/' : ''}${kind}-${index}.webp`;
+    key = `items/${itemId}/${input.variant === 'thumb' ? 'thumb/' : ''}${kind}-${index}.${jpeg ? 'jpg' : 'webp'}`;
   }
 
   const url = new URL(`https://${config.accountId}.r2.cloudflarestorage.com/${config.bucket}/${key}`);

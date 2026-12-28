@@ -78,52 +78,40 @@ export function RichTextarea({
     }
   }
 
-  const btn: React.CSSProperties = {
-    height: 30,
-    minWidth: 30,
-    padding: '0 8px',
-    border: '1px solid var(--color-line)',
-    borderRadius: 'var(--radius-sm)',
-    background: 'var(--color-paper)',
-    fontFamily: 'var(--font-body)',
-    fontSize: 13,
-    cursor: 'pointer',
-    color: 'var(--color-ink-2)',
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" style={{ ...btn, fontWeight: 700 }} title="Đậm (Ctrl+B)" onClick={() => wrap('**', '**', 'chữ đậm')}>
+        <button type="button" className="tool" style={{ fontWeight: 700 }} title="Đậm (Ctrl+B)" onClick={() => wrap('**', '**', 'chữ đậm')}>
           B
         </button>
-        <button type="button" style={{ ...btn, fontStyle: 'italic' }} title="Nghiêng (Ctrl+I)" onClick={() => wrap('_', '_', 'chữ nghiêng')}>
+        <button type="button" className="tool" style={{ fontStyle: 'italic' }} title="Nghiêng (Ctrl+I)" onClick={() => wrap('_', '_', 'chữ nghiêng')}>
           I
         </button>
-        <button type="button" style={btn} title="Chèn link (Ctrl+K)" onClick={link}>
-          🔗 Link
+        <button type="button" className="tool" title="Chèn link (Ctrl+K)" onClick={link}>
+          Link
         </button>
         {!single && (
-          <button type="button" style={btn} title="Gạch đầu dòng" onClick={bullet}>
-            • Danh sách
+          <button type="button" className="tool" title="Gạch đầu dòng" onClick={bullet}>
+            Danh sách
           </button>
         )}
         <div style={{ flexGrow: 1 }} />
         {!single && (
           <button
             type="button"
-            style={{ ...btn, background: preview ? 'var(--color-green)' : btn.background, color: preview ? 'var(--color-cream)' : btn.color }}
+            className={`tool${preview ? ' tool-on' : ''}`}
+            aria-pressed={preview}
             onClick={() => setPreview(!preview)}
           >
-            {preview ? 'Đang xem trước' : 'Xem trước'}
+            {preview ? 'Sửa tiếp' : 'Xem trước'}
           </button>
         )}
       </div>
 
       {preview && !single ? (
         <div
-          className="card"
-          style={{ padding: '12px 14px', minHeight, fontSize: 'var(--text-base)', color: 'var(--color-ink-2)' }}
+          className="input"
+          style={{ height: 'auto', minHeight, padding: '12px 14px' }}
           onClick={() => setPreview(false)}
           title="Bấm để quay lại sửa"
         >
@@ -144,8 +132,7 @@ export function RichTextarea({
 
       {!single && (
         <span className="field-hint">
-          Dòng trống = đoạn mới. Bắt đầu dòng bằng &quot;- &quot; = gạch đầu dòng. Cỡ chữ và màu đi theo
-          vị trí trên trang, không cần chọn.
+          Để một dòng trống là sang đoạn mới. Bắt đầu dòng bằng &quot;- &quot; là gạch đầu dòng.
         </span>
       )}
     </div>

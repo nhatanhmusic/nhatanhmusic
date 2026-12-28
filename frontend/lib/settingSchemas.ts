@@ -10,7 +10,7 @@ export type Field =
   | { kind: 'text'; key: string; label: string; hint?: string; placeholder?: string }
   | { kind: 'textarea'; key: string; label: string; hint?: string }
   /** Một nhóm ô con, hiện thành khung có tiêu đề. */
-  | { kind: 'group'; key: string; label: string; hint?: string; fields: Field[] }
+  | { kind: 'group'; key: string; label: string; hint?: string; /** Ô con nằm thẳng trong khối cha, không lồng thêm một tầng. */ flat?: boolean; fields: Field[] }
   | { kind: 'number'; key: string; label: string; hint?: string }
   | { kind: 'boolean'; key: string; label: string }
   | { kind: 'select'; key: string; label: string; options: { value: string; label: string }[] }
@@ -53,7 +53,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
   home_hero: {
     shape: 'object',
     fields: [
-      { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ phía trên' },
       { kind: 'text', key: 'titleLine1', label: 'Tiêu đề — dòng 1' },
       { kind: 'text', key: 'titleLine2', label: 'Tiêu đề — dòng 2' },
       {
@@ -66,7 +65,8 @@ export const SCHEMAS: Record<string, SettingSchema> = {
       { kind: 'text', key: 'primaryHref', label: 'Nút chính — đường dẫn' },
       { kind: 'text', key: 'secondaryLabel', label: 'Nút phụ — chữ' },
       { kind: 'text', key: 'secondaryHref', label: 'Nút phụ — đường dẫn' },
-      { kind: 'text', key: 'photoBadge', label: 'Nhãn trên ảnh' },
+      { kind: 'text', key: 'eyebrow', label: 'Dòng tóm tắt shop làm gì', hint: 'Hiện dưới hai nút.' },
+      { kind: 'text', key: 'photoBadge', label: 'Dòng chữ trên ảnh cây mới nhất' },
       {
         kind: 'objectList',
         key: 'stats',
@@ -91,7 +91,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     itemNoun: 'gói dịch vụ',
     titleKey: 'name',
     fields: [
-      { kind: 'text', key: 'tier', label: 'Nhãn gói', placeholder: 'Gói 1' },
       { kind: 'text', key: 'name', label: 'Tên gói' },
       { kind: 'number', key: 'priceVnd', label: 'Giá (đồng)', hint: 'Số nguyên, không dấu chấm.' },
       { kind: 'boolean', key: 'priceFrom', label: 'Hiện chữ "từ" trước giá' },
@@ -107,7 +106,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     itemNoun: 'bước',
     titleKey: 'title',
     fields: [
-      { kind: 'text', key: 'step', label: 'Số thứ tự', placeholder: '01' },
       { kind: 'text', key: 'title', label: 'Tiêu đề bước' },
       { kind: 'textarea', key: 'body', label: 'Mô tả' },
     ],
@@ -119,15 +117,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     titleKey: 'name',
     fields: [
       { kind: 'text', key: 'tag', label: 'Nhãn' },
-      {
-        kind: 'select',
-        key: 'tone',
-        label: 'Màu nhãn',
-        options: [
-          { value: 'green', label: 'Xanh rêu' },
-          { value: 'brass', label: 'Màu đồng' },
-        ],
-      },
       { kind: 'text', key: 'name', label: 'Tên khóa' },
       { kind: 'textarea', key: 'body', label: 'Mô tả' },
       { kind: 'text', key: 'meta', label: 'Dòng thông tin', placeholder: '90 phút/buổi · Tối đa 6 học viên' },
@@ -178,43 +167,35 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     fields: [
       section('brands', 'Mua theo hãng', [
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
-        { kind: 'text', key: 'linkLabel', label: 'Chữ link', hint: '{count} = số hãng' },
       ]),
       section('newest', 'Đàn mới về', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'text', key: 'linkLabel', label: 'Chữ link', hint: '{count} = số cây' },
         { kind: 'text', key: 'emptyTitle', label: 'Khi chưa có cây nào — tiêu đề' },
         { kind: 'text', key: 'emptyBody', label: 'Khi chưa có cây nào — mô tả' },
       ]),
       section('grades', 'Thang tình trạng (khối xanh)', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'body', label: 'Đoạn dẫn' },
         { kind: 'textarea', key: 'footnote', label: 'Dòng ghi chú dưới cùng' },
         { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
       ]),
       section('services', 'Dịch vụ setup', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
         { kind: 'text', key: 'featuredTag', label: 'Nhãn gói nổi bật' },
         { kind: 'stringList', key: 'trustLines', label: 'Ba dòng cam kết dưới bảng giá' },
       ]),
       section('sell', 'Bán đàn cho shop', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'body', label: 'Đoạn dẫn' },
         { kind: 'text', key: 'primaryLabel', label: 'Nút chính' },
-        { kind: 'text', key: 'secondaryLabel', label: 'Nút phụ' },
       ]),
       section('courses', 'Khóa học', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
         { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
       ]),
       section('reviews', 'Đánh giá', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
       ]),
     ],
@@ -233,7 +214,7 @@ export const SCHEMAS: Record<string, SettingSchema> = {
   product_page: {
     shape: 'object',
     fields: [
-      section('buy', 'Hộp mua hàng', [
+      flatSection('buy', 'Hộp mua hàng', [
         { kind: 'text', key: 'availableLine', label: 'Dòng "còn hàng"' },
         { kind: 'text', key: 'installmentLine', label: 'Dòng trả góp', hint: '{monthly} = tiền mỗi tháng' },
         { kind: 'text', key: 'inspectionBoxTitle', label: 'Ô kiểm tra — tiêu đề' },
@@ -244,22 +225,18 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         { kind: 'text', key: 'reservedTitle', label: 'Đang giữ chỗ — tiêu đề' },
         { kind: 'textarea', key: 'reservedBody', label: 'Đang giữ chỗ — mô tả', hint: '{phone} = hotline' },
       ]),
-      section('flaws', 'Khối khuyết điểm', [
-        { kind: 'text', key: 'flawsEyebrow', label: 'Nhãn nhỏ' },
+      flatSection('flaws', 'Khối khuyết điểm', [
         { kind: 'text', key: 'flawsTitle', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'flawsBody', label: 'Đoạn dẫn' },
         { kind: 'text', key: 'flawsNone', label: 'Khi không có khuyết điểm' },
       ]),
-      section('inspection', 'Khối kiểm tra 32 điểm', [
-        { kind: 'text', key: 'inspectionEyebrow', label: 'Nhãn nhỏ' },
+      flatSection('inspection', 'Khối kiểm tra 32 điểm', [
         { kind: 'text', key: 'inspectionTitle', label: 'Tiêu đề' },
         { kind: 'textarea', key: 'inspectionBody', label: 'Đoạn dẫn' },
       ]),
-      section('more', 'Phần dưới', [
+      flatSection('more', 'Phần dưới', [
         { kind: 'text', key: 'descriptionTitle', label: 'Tiêu đề "Mô tả"' },
         { kind: 'text', key: 'specsTitle', label: 'Tiêu đề "Thông số"' },
-        { kind: 'text', key: 'relatedEyebrow', label: 'Cây tương tự — nhãn nhỏ' },
-        { kind: 'text', key: 'relatedEyebrowSold', label: 'Cây tương tự — nhãn khi đã bán' },
         { kind: 'text', key: 'relatedTitle', label: 'Cây tương tự — tiêu đề' },
         { kind: 'text', key: 'relatedLinkLabel', label: 'Cây tương tự — chữ link' },
       ]),
@@ -307,7 +284,7 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         ['chinh-sach-bao-mat', 'Trang Chính sách bảo mật'],
       ].map(([slug, label]) =>
         section(slug, label, [
-          { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
+          { kind: 'text', key: 'eyebrow', label: 'Tên ngắn trong tin nhắn Zalo' },
           { kind: 'text', key: 'title', label: 'Tiêu đề' },
           { kind: 'textarea', key: 'body', label: 'Nội dung' },
         ]),
@@ -318,4 +295,8 @@ export const SCHEMAS: Record<string, SettingSchema> = {
 
 function section(key: string, label: string, fields: Field[]): Field {
   return { kind: 'group', key, label, fields };
+}
+
+function flatSection(key: string, label: string, fields: Field[]): Field {
+  return { kind: 'group', key, label, flat: true, fields };
 }

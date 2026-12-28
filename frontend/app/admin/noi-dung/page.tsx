@@ -23,14 +23,14 @@ export default function ContentSettingsPage() {
   return (
     <AdminShell
       title="Nội dung web"
-      subtitle="Chữ nghĩa hiện trên trang khách — sửa ở đây, không cần đụng vào code"
+      subtitle="Chữ hiện trên trang khách. Bấm vào mục nào thì sửa mục đó."
     >
       {error && <div className="notice">{error}</div>}
 
       {!settings ? (
         <div className="skeleton" style={{ height: 420 }} />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-6)', maxWidth: 780 }}>
+        <div className="setting-list">
           {settings.map((setting) => (
             <SettingBlock key={setting.key} setting={setting} />
           ))}

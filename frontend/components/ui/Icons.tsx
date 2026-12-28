@@ -1,109 +1,90 @@
-/** SVG lấy nguyên từ design/screens — giữ đúng nét và tỉ lệ của bản thiết kế. */
+type IconProps = { size?: number; color?: string };
 
-type IconProps = { size?: number; color?: string; className?: string };
-
-export function IconCheck({ size = 16, color = 'var(--color-green-mid)' }: IconProps) {
+function Stroke({ size, color, width = 2, children }: Required<Pick<IconProps, 'size' | 'color'>> & { width?: number; children: React.ReactNode }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} aria-hidden>
-      <path d="M5 12.5l4.5 4.5L19 7" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ flexShrink: 0 }}
+    >
+      {children}
     </svg>
   );
 }
 
-export function IconCross({ size = 12, color = 'var(--color-muted)' }: IconProps) {
+export function IconCheck({ size = 18, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} aria-hidden>
-      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-    </svg>
+    <Stroke size={size} color={color} width={2.4}>
+      <path d="M5 12.5l4.5 4.5L19 7" />
+    </Stroke>
   );
 }
 
-export function IconStar({ size = 16, color = 'var(--color-brass)' }: IconProps) {
+export function IconCross({ size = 12, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden>
-      <path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.8 6.7 19.6l1.1-6L3.4 9.4l6-.8z" />
-    </svg>
+    <Stroke size={size} color={color} width={2.4}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Stroke>
   );
 }
 
-export function IconSearch({ size = 17, color = 'var(--color-muted)' }: IconProps) {
+export function IconSearch({ size = 18, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} aria-hidden>
+    <Stroke size={size} color={color}>
       <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
-    </svg>
+      <path d="M20 20l-3.5-3.5" />
+    </Stroke>
   );
 }
 
-export function IconCamera({ size = 15, color = '#D4B784' }: IconProps) {
+export function IconArrowRight({ size = 18, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} aria-hidden>
-      <rect x="3" y="6.5" width="18" height="13" rx="2.5" />
-      <circle cx="12" cy="13" r="3.6" />
-      <path d="M8.5 6.5l1.4-2.3h4.2l1.4 2.3" strokeLinejoin="round" />
-    </svg>
+    <Stroke size={size} color={color}>
+      <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" />
+    </Stroke>
   );
 }
 
-export function IconArrowRight({ size = 17, color = 'currentColor' }: IconProps) {
+export function IconChevronDown({ size = 13, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} aria-hidden>
-      <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <Stroke size={size} color={color} width={2.2}>
+      <path d="M6 9.5l6 6 6-6" />
+    </Stroke>
   );
 }
 
-export function IconWrench({ size = 21, color = 'var(--color-brass)' }: IconProps) {
+export function IconTruck({ size = 22, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <path d="M14.5 5.5a3.8 3.8 0 004.9 4.9L21 12l-9 9-3-3 9-9-1.6-1.6z" strokeLinejoin="round" />
-      <path d="M6.5 3.5l3 3-2 2-3-3z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-export function IconTruck({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
+    <Stroke size={size} color={color} width={1.7}>
       <rect x="2.5" y="7" width="12" height="9" rx="1.5" />
-      <path d="M14.5 10h3.5l3 3v3h-6.5z" strokeLinejoin="round" />
+      <path d="M14.5 10h3.5l3 3v3h-6.5z" />
       <circle cx="7" cy="17.5" r="1.8" />
       <circle cx="17.5" cy="17.5" r="1.8" />
-    </svg>
+    </Stroke>
   );
 }
 
-export function IconShield({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
+export function IconShield({ size = 22, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <path d="M12 3l7.5 3v5.5c0 4.3-3 7.8-7.5 9.5-4.5-1.7-7.5-5.2-7.5-9.5V6z" strokeLinejoin="round" />
-      <path d="M9 12l2.2 2.2L15.5 10" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <Stroke size={size} color={color} width={1.7}>
+      <path d="M12 3l7.5 3v5.5c0 4.3-3 7.8-7.5 9.5-4.5-1.7-7.5-5.2-7.5-9.5V6z" />
+      <path d="M9 12l2.2 2.2L15.5 10" />
+    </Stroke>
   );
 }
 
-export function IconReturn({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
+export function IconReturn({ size = 22, color = 'currentColor' }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <path d="M3.5 8.5h13M6.5 5.5l-3 3 3 3" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20.5 15.5h-13M17.5 12.5l3 3-3 3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-export function IconInfo({ size = 19, color = '#D4B784' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} aria-hidden>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5.5M12 7.8v.3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function IconChevronDown({ size = 12, color = 'currentColor' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} aria-hidden>
-      <path d="M6 9.5l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <Stroke size={size} color={color} width={1.7}>
+      <path d="M3.5 8.5h13M6.5 5.5l-3 3 3 3" />
+      <path d="M20.5 15.5h-13M17.5 12.5l3 3-3 3" />
+    </Stroke>
   );
 }

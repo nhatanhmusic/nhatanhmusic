@@ -22,14 +22,14 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Không đọc được file ảnh này.'));
+      reject(new Error(`Không mở được ảnh "${file.name}".`));
     };
     img.src = url;
   });
 }
 
-/** Trả về blob WebP, cạnh dài nhất = maxEdge (không phóng to ảnh nhỏ). */
-export async function resizeToWebp(file: File, maxEdge: number, quality = 0.86): Promise<Blob> {
+/** Cạnh dài nhất = maxEdge, không phóng to ảnh nhỏ. WebP, riêng Safari không xuất được WebP thì JPEG. */
+export async function resizeForWeb(file: File, maxEdge: number, quality = 0.86): Promise<Blob> {
   const img = await loadImage(file);
   const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
   const width = Math.round(img.width * scale);
@@ -42,13 +42,12 @@ export async function resizeToWebp(file: File, maxEdge: number, quality = 0.86):
   if (!ctx) throw new Error('Trình duyệt không hỗ trợ xử lý ảnh.');
   ctx.drawImage(img, 0, 0, width, height);
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Không chuyển được ảnh sang WebP.'))),
-      'image/webp',
-      quality,
-    );
-  });
+  const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  // Không hỗ trợ WebP thì trình duyệt lặng lẽ trả về PNG, nặng gấp nhiều lần.
+  let blob = await encode('image/webp');
+  if (blob?.type !== 'image/webp') blob = await encode('image/jpeg');
+  if (!blob) throw new Error('Không thu nhỏ được ảnh này.');
+  return blob;
 }
 
 export function extensionOf(file: File): string {

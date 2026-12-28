@@ -52,11 +52,13 @@ export async function saveBrand(id: number | null, body: unknown): Promise<Brand
 }
 
 export async function deleteBrand(id: number): Promise<void> {
-  await withDb(async (db) => {
+  await withTransaction(async (db) => {
     const { rows } = await db.query('select 1 from product_models where brand_id = $1 and deleted_at is null limit 1', [id]);
     if (rows.length > 0) {
-      throw conflict('BRAND_IN_USE', 'Còn model đang thuộc hãng này. Chuyển chúng sang hãng khác trước đã.');
+      throw conflict('BRAND_IN_USE', 'Còn sản phẩm đang thuộc hãng này. Chuyển chúng sang hãng khác trước đã.');
     }
+    // Còn lại chỉ là model đã xóa mềm; gỡ hãng ra để khóa ngoại không chặn.
+    await db.query('update product_models set brand_id = null where brand_id = $1', [id]);
     await db.query('delete from brands where id = $1', [id]);
   });
 }
@@ -103,7 +105,7 @@ export async function deleteCategory(id: number): Promise<void> {
   await withDb(async (db) => {
     const { rows } = await db.query('select 1 from product_models where category_id = $1 and deleted_at is null limit 1', [id]);
     if (rows.length > 0) {
-      throw conflict('CATEGORY_IN_USE', 'Còn model đang thuộc danh mục này. Chuyển chúng đi trước đã.');
+      throw conflict('CATEGORY_IN_USE', 'Còn sản phẩm đang thuộc danh mục này. Chuyển chúng đi trước đã.');
     }
     await db.query('delete from categories where id = $1', [id]);
   });
