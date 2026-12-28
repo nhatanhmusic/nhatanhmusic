@@ -1,15 +1,11 @@
 import {
-  GRADE_LABEL,
-  GRADE_ORDER,
   PHOTO_KIND_LABEL,
   STATUS_LABEL,
   type CategoryView,
-  type ConditionGrade,
   type InspectionView,
   type ItemCard,
   type ItemDetail,
   type ItemFilters,
-  type ItemSource,
   type ItemStatus,
   type PageResponse,
   type PhotoKind,
@@ -23,7 +19,6 @@ export interface ItemQuery {
   status?: ItemStatus;
   category?: string;
   brand?: string[];
-  grade?: ConditionGrade[];
   priceMin?: number;
   priceMax?: number;
   weightMax?: number;
@@ -40,10 +35,9 @@ const FROM = `
   left join brands b on b.id = m.brand_id`;
 
 const CARD_COLUMNS = `
-  i.id, i.slug, i.sku, i.title, i.condition_grade, i.weight_grams, i.year_made, i.made_in,
-  i.price_vnd, i.compare_at_price_vnd, i.status, i.source, i.accepts_offers, i.published_at,
+  i.id, i.slug, i.sku, i.title, i.weight_grams, i.year_made, i.made_in,
+  i.price_vnd, i.compare_at_price_vnd, i.status, i.accepts_offers, i.published_at,
   b.name as brand_name, c.name as category_name, c.slug as category_slug,
-  (select count(*) from item_flaws f where f.item_id = i.id) as flaw_count,
   (select p.r2_key from item_photos p where p.item_id = i.id
     order by (p.kind = 'MAIN') desc, p.sort_order, p.id limit 1) as main_key`;
 
@@ -52,20 +46,17 @@ interface CardRow {
   slug: string;
   sku: string;
   title: string;
-  condition_grade: ConditionGrade | null;
   weight_grams: number | null;
   year_made: number | null;
   made_in: string | null;
   price_vnd: number;
   compare_at_price_vnd: number | null;
   status: ItemStatus;
-  source: ItemSource;
   accepts_offers: boolean;
   published_at: Date | null;
   brand_name: string | null;
   category_name: string;
   category_slug: string;
-  flaw_count: number;
   main_key: string | null;
 }
 
@@ -78,7 +69,6 @@ function toCard(r: CardRow): ItemCard {
     brandName: r.brand_name,
     categoryName: r.category_name,
     categorySlug: r.category_slug,
-    conditionGrade: r.condition_grade,
     weightGrams: r.weight_grams,
     yearMade: r.year_made,
     madeIn: r.made_in,
@@ -86,9 +76,7 @@ function toCard(r: CardRow): ItemCard {
     compareAtPriceVnd: r.compare_at_price_vnd,
     status: r.status,
     statusLabel: STATUS_LABEL[r.status],
-    source: r.source,
     acceptsOffers: r.accepts_offers,
-    flawCount: r.flaw_count,
     mainPhotoUrl: r.main_key ? mediaUrl(r.main_key) : null,
     publishedAt: r.published_at?.toISOString() ?? null,
   };
@@ -113,7 +101,6 @@ export async function searchItems(db: Db, query: ItemQuery): Promise<PageRespons
   if (query.status) add('i.status = ?', query.status);
   if (query.category) add('c.slug = ?', query.category);
   if (query.brand?.length) add('b.slug = any(?::text[])', query.brand);
-  if (query.grade?.length) add('i.condition_grade = any(?::text[])', query.grade);
   if (query.priceMin !== undefined) add('i.price_vnd >= ?::bigint', query.priceMin);
   if (query.priceMax !== undefined) add('i.price_vnd <= ?::bigint', query.priceMax);
   if (query.weightMax !== undefined) add('i.weight_grams <= ?::bigint', query.weightMax);
@@ -176,14 +163,6 @@ export async function findItem(db: Db, by: { id: number } | { slug: string }): P
   }>('select id, r2_key, kind, sort_order, alt_text from item_photos where item_id = $1 order by sort_order, id', [
     item.id,
   ]);
-  const { rows: flaws } = await db.query<{
-    id: number;
-    title: string;
-    description: string | null;
-    photo_id: number | null;
-  }>('select id, title, description, photo_id from item_flaws where item_id = $1 order by sort_order, id', [item.id]);
-
-  const photoKeys = new Map(photos.map((p) => [p.id, p.r2_key]));
   return {
     card: toCard(item),
     serialNo: item.serial_no,
@@ -201,16 +180,6 @@ export async function findItem(db: Db, by: { id: number } | { slug: string }): P
       sortOrder: p.sort_order,
       altText: p.alt_text,
     })),
-    flaws: flaws.map((f) => {
-      const key = f.photo_id === null ? undefined : photoKeys.get(f.photo_id);
-      return {
-        id: f.id,
-        title: f.title,
-        description: f.description,
-        photoId: f.photo_id,
-        photoUrl: key ? mediaUrl(key) : null,
-      };
-    }),
     inspection: await latestInspection(db, item.id),
   };
 }
@@ -277,19 +246,13 @@ export async function itemFilters(db: Db): Promise<ItemFilters> {
     `select b.slug as value, b.name as label, count(*) as count ${ON_SALE} and b.id is not null
       group by b.slug, b.name order by b.name`,
   );
-  const { rows: grades } = await db.query<{ value: ConditionGrade | null; count: number }>(
-    `select i.condition_grade as value, count(*) as count ${ON_SALE} group by i.condition_grade`,
-  );
   const { rows: range } = await db.query<{ min: number; max: number }>(
     `select coalesce(min(i.price_vnd), 0) as min, coalesce(max(i.price_vnd), 0) as max ${ON_SALE}`,
   );
 
-  const gradeCounts = new Map(grades.map((g) => [g.value, g.count]));
   return {
     categories,
     brands,
-    // Đủ sáu mức theo đúng thứ tự, kể cả mức đang không có cây nào.
-    grades: GRADE_ORDER.map((g) => ({ value: g, label: GRADE_LABEL[g], count: gradeCounts.get(g) ?? 0 })),
     minPriceVnd: range[0].min,
     maxPriceVnd: range[0].max,
   };

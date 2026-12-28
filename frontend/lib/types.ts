@@ -1,21 +1,8 @@
 // Kiểu dữ liệu dùng chung cho phần đọc database (lib/server) và giao diện.
 
-export type ConditionGrade = 'NEW' | 'MINT' | 'EXCELLENT' | 'VERY_GOOD' | 'GOOD' | 'FAIR';
 export type ItemStatus = 'DRAFT' | 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'RETURNED';
-export type ItemSource = 'NEW_STOCK' | 'PURCHASED' | 'CONSIGNMENT';
 export type PhotoKind = 'MAIN' | 'BACK' | 'HEADSTOCK' | 'BRIDGE' | 'FRETBOARD' | 'FLAW' | 'OTHER';
 export type UserRole = 'CUSTOMER' | 'STAFF' | 'ADMIN';
-
-export const GRADE_LABEL: Record<ConditionGrade, string> = {
-  NEW: 'Mới 100%',
-  MINT: 'Như mới',
-  EXCELLENT: 'Rất tốt',
-  VERY_GOOD: 'Tốt',
-  GOOD: 'Khá',
-  FAIR: 'Cần sửa',
-};
-
-export const GRADE_ORDER: ConditionGrade[] = ['NEW', 'MINT', 'EXCELLENT', 'VERY_GOOD', 'GOOD', 'FAIR'];
 
 export const STATUS_LABEL: Record<ItemStatus, string> = {
   DRAFT: 'Nháp',
@@ -38,19 +25,13 @@ export const NEXT_STATUSES: Record<ItemStatus, readonly ItemStatus[]> = {
   RETURNED: ['AVAILABLE'],
 };
 
-export const SOURCE_LABEL: Record<ItemSource, string> = {
-  NEW_STOCK: 'Hàng mới',
-  PURCHASED: 'Shop thu mua',
-  CONSIGNMENT: 'Ký gửi',
-};
-
 export const PHOTO_KIND_LABEL: Record<PhotoKind, string> = {
   MAIN: 'Toàn thân',
   BACK: 'Lưng đàn',
   HEADSTOCK: 'Đầu cần',
   BRIDGE: 'Cầu đàn',
   FRETBOARD: 'Mặt phím',
-  FLAW: 'Khuyết điểm',
+  FLAW: 'Ảnh cận',
   OTHER: 'Khác',
 };
 
@@ -62,8 +43,6 @@ export interface ItemCard {
   brandName?: string | null;
   categoryName: string;
   categorySlug: string;
-  /** null: chủ shop chưa xếp mức, trang khách ẩn đi. */
-  conditionGrade?: ConditionGrade | null;
   weightGrams?: number | null;
   yearMade?: number | null;
   madeIn?: string | null;
@@ -71,9 +50,7 @@ export interface ItemCard {
   compareAtPriceVnd?: number | null;
   status: ItemStatus;
   statusLabel: string;
-  source: ItemSource;
   acceptsOffers: boolean;
-  flawCount: number;
   mainPhotoUrl?: string | null;
   publishedAt?: string | null;
 }
@@ -86,14 +63,6 @@ export interface PhotoView {
   kindLabel: string;
   sortOrder: number;
   altText?: string | null;
-}
-
-export interface FlawView {
-  id: number;
-  title: string;
-  description?: string | null;
-  photoId?: number | null;
-  photoUrl?: string | null;
 }
 
 export interface CheckView {
@@ -122,7 +91,6 @@ export interface ItemDetail {
   modelDescription?: string | null;
   specs: Record<string, string>;
   photos: PhotoView[];
-  flaws: FlawView[];
   inspection?: InspectionView | null;
 }
 
@@ -135,7 +103,6 @@ export interface FacetOption {
 export interface ItemFilters {
   categories: FacetOption[];
   brands: FacetOption[];
-  grades: FacetOption[];
   minPriceVnd: number;
   maxPriceVnd: number;
 }

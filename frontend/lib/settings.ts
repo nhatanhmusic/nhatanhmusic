@@ -83,10 +83,6 @@ export interface ProductPage {
   inspectionBoxTitle: string;
   inspectionBoxBody: string;
   offerHint: string;
-  flawsEyebrow: string;
-  flawsTitle: string;
-  flawsBody: string;
-  flawsNone: string;
   inspectionEyebrow: string;
   inspectionTitle: string;
   inspectionBody: string;
@@ -188,10 +184,6 @@ const FALLBACK: SiteSettings = {
     inspectionBoxTitle: 'Đã qua kiểm tra 32 điểm',
     inspectionBoxBody: 'Đạt {passed}/{total} điểm.',
     offerHint: '',
-    flawsEyebrow: '',
-    flawsTitle: 'Khuyết điểm của đúng cây này',
-    flawsBody: '',
-    flawsNone: 'Không ghi nhận khuyết điểm.',
     inspectionEyebrow: '',
     inspectionTitle: 'Quy trình kiểm tra 32 điểm',
     inspectionBody: '',

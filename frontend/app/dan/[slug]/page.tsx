@@ -5,7 +5,6 @@ import { ItemGrid } from '@/components/catalog/ItemCard';
 import { Gallery } from '@/components/catalog/Gallery';
 import {
   BuyBox,
-  FlawList,
   InspectionChecklist,
   ItemFactsBar,
   SpecTable,
@@ -15,7 +14,6 @@ import { formatWeight } from '@/lib/format';
 import { RichBlock } from '@/lib/richtext';
 import { getItem, getRelated, getSettings } from '@/lib/server/public';
 import { SHOP } from '@/lib/shop';
-import { GRADE_LABEL } from '@/lib/types';
 
 export const revalidate = 60;
 
@@ -36,8 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!item) return { title: 'Không tìm thấy cây đàn' };
 
   const weight = formatWeight(item.card.weightGrams);
-  const facts = [item.card.conditionGrade && GRADE_LABEL[item.card.conditionGrade], weight].filter(Boolean).join(', ');
-  const title = facts ? `${item.card.title} — ${facts}` : item.card.title;
+  const title = weight ? `${item.card.title} — ${weight}` : item.card.title;
   const description =
     item.summary ??
     `${item.card.title} đang bán tại ${SHOP.shortName}. ${item.inspection ? 'Đã qua kiểm tra 32 điểm.' : 'Xem ảnh, giá và nhắn Zalo cho shop.'}`;
@@ -85,14 +82,7 @@ export default async function ItemDetailPage({ params }: Props) {
       '@type': 'Offer',
       priceCurrency: 'VND',
       price: item.card.priceVnd,
-      ...(item.card.conditionGrade
-        ? {
-            itemCondition:
-              item.card.conditionGrade === 'NEW'
-                ? 'https://schema.org/NewCondition'
-                : 'https://schema.org/UsedCondition',
-          }
-        : {}),
+      itemCondition: 'https://schema.org/NewCondition',
       availability:
         item.card.status === 'AVAILABLE'
           ? 'https://schema.org/InStock'
@@ -150,12 +140,7 @@ export default async function ItemDetailPage({ params }: Props) {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <Gallery
-            photos={item.photos}
-            title={item.card.title}
-            grade={item.card.conditionGrade}
-            serialNo={item.serialNo}
-          />
+          <Gallery photos={item.photos} title={item.card.title} serialNo={item.serialNo} />
           <ItemFactsBar item={item} />
         </div>
 
@@ -166,13 +151,6 @@ export default async function ItemDetailPage({ params }: Props) {
           text={text}
         />
       </section>
-
-      {/* Chưa ghi vết nào và cũng chưa có phiếu kiểm tra thì không nói là "không có khuyết điểm". */}
-      {(item.flaws.length > 0 || item.inspection) && (
-        <section className="container" style={{ padding: '52px var(--container-pad) 0' }}>
-          <FlawList flaws={item.flaws} grade={item.card.conditionGrade} text={text} />
-        </section>
-      )}
 
       {item.inspection && <InspectionChecklist inspection={item.inspection} text={text} />}
 

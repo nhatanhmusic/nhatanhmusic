@@ -59,8 +59,7 @@ Chia theo **nghiệp vụ**, không chia theo `controllers/` `services/` `entiti
 | Một cây đàn = một dòng `items`, tách khỏi `product_models` | `V1__catalog.sql` |
 | Tiền là `BIGINT` đơn vị đồng, không bao giờ dùng số thực | `items.price_vnd`, `formatVnd()` |
 | Đổi trạng thái chỉ qua một cửa duy nhất | `statusChange` trong `lib/server/admin-items.ts` |
-| Sáu mức tình trạng, không thêm bớt; chưa xếp mức thì không hiện | `tokens.css`, `types.ts` |
-| Khuyết điểm ghi thành bảng riêng, hiện từng vết kèm ảnh | `item_flaws`, `FlawList.tsx` |
+| Chỉ bán đàn mới: `condition_grade` luôn là `NEW`, `source` luôn là `NEW_STOCK`; bảng `item_flaws` không còn dùng | `saveItem` trong `lib/server/admin-items.ts` |
 | Xóa mềm bằng `deleted_at`, không `DELETE` thật | `deleteItem` trong `lib/server/admin-items.ts` |
 | Chặn `/admin` ở cả middleware lẫn API | `middleware.ts`, `requireStaff` trong `lib/server/auth.ts` |
 | Trang chi tiết render ở server, `og:image` là ảnh thật của cây đó | `app/dan/[slug]/generateMetadata` |
@@ -124,6 +123,6 @@ nằm ở bảng `ROUTES` trong `frontend/app/api/v1/[...path]/route.ts`. Mọi 
 
 Mấy việc chỉ chủ shop làm được:
 
-- [ ] Ảnh thật 5 góc từng cây, cộng ảnh cận mọi khuyết điểm
+- [ ] Ảnh thật 5 góc từng cây
 - [ ] Cân từng cây, ghi số vào
 - [ ] Hotline, số Zalo, địa chỉ, giờ mở cửa → `/admin/noi-dung`

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { StatusPill } from '@/components/ui/ConditionBadge';
+import { StatusPill } from '@/components/ui/StatusPill';
 import { adminApi } from '@/lib/api';
 import { formatDate, formatVnd } from '@/lib/format';
 import { readToken } from '@/lib/session';

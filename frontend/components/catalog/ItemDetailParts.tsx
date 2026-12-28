@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ConditionBadge } from '@/components/ui/ConditionBadge';
 import { ZaloButton } from '@/components/ui/ZaloButton';
 import {
   IconArrowRight,
@@ -11,7 +10,7 @@ import {
   IconWrench,
 } from '@/components/ui/Icons';
 import { discountPercent, formatDate, formatVnd, formatWeight, monthlyInstallment } from '@/lib/format';
-import { RichBlock, RichText } from '@/lib/richtext';
+import { RichText } from '@/lib/richtext';
 import {
   contactVars,
   fillPlaceholders,
@@ -21,16 +20,15 @@ import {
 } from '@/lib/settings';
 import { SHOP } from '@/lib/shop';
 import { telUrl, zaloUrl } from '@/lib/zalo';
-import { GRADE_LABEL, SOURCE_LABEL, type FlawView, type InspectionView, type ItemDetail } from '@/lib/types';
+import { type InspectionView, type ItemDetail } from '@/lib/types';
 
-/** Chỉ những thông tin chủ shop đã nhập. Hàng shop mua lại hay ký gửi là chuyện nội bộ nên không hiện. */
+/** Chỉ những thông tin chủ shop đã nhập. */
 function ownFacts({ card }: ItemDetail): [string, string][] {
   const weight = formatWeight(card.weightGrams);
   return [
     ...(weight ? [['Cân nặng', weight]] : []),
     ...(card.yearMade ? [['Năm sản xuất', String(card.yearMade)]] : []),
     ...(card.madeIn ? [['Nơi sản xuất', card.madeIn]] : []),
-    ...(card.source === 'NEW_STOCK' ? [['Nguồn gốc', SOURCE_LABEL[card.source]]] : []),
   ] as [string, string][];
 }
 
@@ -119,7 +117,6 @@ export function BuyBox({
             flexWrap: 'wrap',
           }}
         >
-          <ConditionBadge grade={card.conditionGrade} />
           <span>Mã {card.sku}</span>
         </div>
       </div>
@@ -265,85 +262,6 @@ export function BuyBox({
   );
 }
 
-/** "Khuyết điểm của đúng cây này": những vết shop đã ghi lại. */
-export function FlawList({
-  flaws,
-  grade,
-  text,
-}: {
-  flaws: FlawView[];
-  grade: ItemDetail['card']['conditionGrade'];
-  text: ProductPage;
-}) {
-  return (
-    <div className="card" style={{ padding: '30px 34px' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 30,
-          paddingBottom: 20,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span className="eyebrow">{text.flawsEyebrow}</span>
-          <h2 style={{ fontSize: 26, fontWeight: 700 }}>{text.flawsTitle}</h2>
-          {text.flawsBody && (
-            <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)', maxWidth: 760 }}>
-              <RichText text={text.flawsBody} />
-            </p>
-          )}
-        </div>
-        {grade && <ConditionBadge grade={grade} label={`Xếp mức: ${GRADE_LABEL[grade]}`} style={{ flexShrink: 0 }} />}
-      </div>
-
-      {flaws.length === 0 ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            fontSize: 'var(--text-base)',
-            color: 'var(--color-green-mid)',
-            fontWeight: 500,
-          }}
-        >
-          <IconCheck size={18} />
-          {text.flawsNone}
-        </div>
-      ) : (
-        <div className="grid-3">
-          {flaws.map((flaw) => (
-            <div key={flaw.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {flaw.photoUrl && (
-                <div
-                  className="media"
-                  style={{ height: 170, border: '1px solid var(--color-line)', borderRadius: 'var(--radius)' }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={flaw.photoUrl}
-                    alt={`Ảnh cận khuyết điểm: ${flaw.title}`}
-                    loading="lazy"
-                  />
-                </div>
-              )}
-              <b style={{ fontSize: 'var(--text-base)' }}>{flaw.title}</b>
-              {flaw.description && (
-                <p style={{ fontSize: 13.5, color: 'var(--color-muted)' }}>
-                  <RichText text={flaw.description} />
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function InspectionChecklist({
   inspection,
   text,
@@ -445,9 +363,6 @@ export function SpecTable({ item }: { item: ItemDetail }) {
     ['Loại', item.card.categoryName],
     ['Mã sản phẩm', item.card.sku],
     ...(item.serialNo ? ([['Số serial', item.serialNo]] as [string, string][]) : []),
-    ...(item.card.conditionGrade
-      ? ([['Tình trạng', GRADE_LABEL[item.card.conditionGrade]]] as [string, string][])
-      : []),
     ...ownFacts(item),
     ...Object.entries(item.specs),
   ];

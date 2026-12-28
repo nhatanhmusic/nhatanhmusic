@@ -22,7 +22,6 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
     () => ({
       category: params.get('category') ?? '',
       brands: params.getAll('brand'),
-      grades: params.getAll('grade'),
       priceMin: params.get('priceMin') ?? '',
       priceMax: params.get('priceMax') ?? '',
       weightMax: params.get('weightMax') ?? '',
@@ -65,9 +64,6 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
     }
     push(next);
   };
-
-  // Chỉ hiện mức đang có cây, hoặc mức khách đang chọn.
-  const grades = facets.grades.filter((g) => g.count > 0 || current.grades.includes(g.value));
 
   return (
     <aside className="card filters" aria-label="Bộ lọc sản phẩm">
@@ -114,29 +110,6 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
           })}
         </div>
       </div>
-
-      {grades.length > 0 && (
-        <div className="fgroup">
-          <div className="fhead">Tình trạng</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            {grades.map((grade) => {
-              const checked = current.grades.includes(grade.value);
-              return (
-                <label className="frow" key={grade.value}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleMulti('grade', grade.value)}
-                  />
-                  <span className="box">{checked && <IconCheck size={10} color="var(--color-cream)" />}</span>
-                  {grade.label}
-                  <span className="count">{grade.count}</span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       <div className="fgroup">
         <div className="fhead">Khoảng giá</div>
@@ -219,12 +192,12 @@ export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
 
   const labelOf = (key: string, value: string) => {
     const source =
-      key === 'brand' ? facets.brands : key === 'grade' ? facets.grades : facets.categories;
+      key === 'brand' ? facets.brands : facets.categories;
     return source.find((o) => o.value === value)?.label ?? value;
   };
 
   const chips: { key: string; value: string; label: string }[] = [];
-  for (const key of ['category', 'brand', 'grade'] as const) {
+  for (const key of ['category', 'brand'] as const) {
     for (const value of params.getAll(key)) {
       chips.push({ key, value, label: labelOf(key, value) });
     }
@@ -252,7 +225,7 @@ export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
     if (key === 'price') {
       next.delete('priceMin');
       next.delete('priceMax');
-    } else if (key === 'brand' || key === 'grade') {
+    } else if (key === 'brand') {
       const rest = next.getAll(key).filter((v) => v !== value);
       next.delete(key);
       rest.forEach((v) => next.append(key, v));

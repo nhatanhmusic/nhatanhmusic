@@ -7,13 +7,11 @@ import { Pagination } from '@/components/ui/Pagination';
 import { SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
 import { RichText } from '@/lib/richtext';
 import { getFilters, getItems, getSettings } from '@/lib/server/public';
-import { GRADE_ORDER } from '@/lib/types';
 import { zaloUrl } from '@/lib/zalo';
 
 export const metadata: Metadata = {
   title: 'Đàn đang có sẵn',
-  description:
-    'Toàn bộ đàn đang có tại shop, mỗi cây một trang riêng với ảnh thật, cân nặng thật và danh sách khuyết điểm.',
+  description: 'Guitar mới đang có tại shop. Mỗi cây có trang riêng với ảnh, giá và thông số.',
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -42,12 +40,10 @@ export default async function ItemListPage({
 }) {
   const sp = await searchParams;
   const page = int(sp.page) ?? 0;
-  const wantedGrades = many(sp.grade);
 
   const query = {
     category: one(sp.category),
     brand: many(sp.brand),
-    grade: GRADE_ORDER.filter((g) => wantedGrades.includes(g)),
     priceMin: int(sp.priceMin),
     priceMax: int(sp.priceMax),
     weightMax: int(sp.weightMax),

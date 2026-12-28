@@ -141,26 +141,6 @@ img { max-width: 100%; }
 .tag-danger { background: var(--color-danger-dark); color: #fdf3ee; }
 .tag-discount { background: #f5e3e0; color: var(--color-danger-dark); }
 
-/* ── Mức tình trạng (6 mức, tokens.css) ────────── */
-.grade {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-
-.g-NEW        { background: var(--grade-new-bg);  color: var(--grade-new-fg); }
-.g-MINT       { background: var(--grade-mint-bg); color: var(--grade-mint-fg); }
-.g-EXCELLENT  { background: var(--grade-exc-bg);  color: var(--grade-exc-fg); }
-.g-VERY_GOOD  { background: var(--grade-vg-bg);   color: var(--grade-vg-fg); }
-.g-GOOD       { background: var(--grade-good-bg); color: var(--grade-good-fg); }
-.g-FAIR       { background: var(--grade-fair-bg); color: var(--grade-fair-fg); }
-
 /* ── Thanh tiện ích + header ───────────────────── */
 .utility-bar {
   background: var(--color-green-dark);
@@ -530,7 +510,7 @@ img { max-width: 100%; }
 
 .item-photo { height: var(--photo-h); }
 /* Viền mảnh để nhãn không chìm khi ảnh cùng màu */
-.item-card .grade, .item-card .tag, .gallery-main .grade { box-shadow: 0 0 0 1px rgb(22 41 29 / 10%); }
+.item-card .tag { box-shadow: 0 0 0 1px rgb(22 41 29 / 10%); }
 
 .item-card:hover { border-color: var(--color-brass); }
 
@@ -965,7 +945,6 @@ textarea.input {
 
 .item-form-more[open] > summary { border-bottom: 1px solid var(--color-line-soft); }
 
-.flaw-row { display: grid; grid-template-columns: 1fr 1fr var(--tap-min); gap: 8px; }
 
 .saved-notice {
   display: flex;

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { InspectionForm } from '@/components/admin/InspectionForm';
 import { ItemForm } from '@/components/admin/ItemForm';
-import { StatusPill } from '@/components/ui/ConditionBadge';
+import { StatusPill } from '@/components/ui/StatusPill';
 import { adminApi } from '@/lib/api';
 import { readToken } from '@/lib/session';
 import type { ItemDetail } from '@/lib/types';

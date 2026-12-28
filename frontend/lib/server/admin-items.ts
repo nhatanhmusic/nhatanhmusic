@@ -1,4 +1,4 @@
-import { GRADE_ORDER, NEXT_STATUSES, STATUS_LABEL, type ItemDetail, type ItemStatus, type PhotoKind } from '@/lib/types';
+import { NEXT_STATUSES, STATUS_LABEL, type ItemDetail, type ItemStatus, type PhotoKind } from '@/lib/types';
 import { findItem } from './catalog';
 import { withDb, withTransaction, type Db } from './db';
 import { badRequest, conflict, notFound } from './errors';
@@ -7,7 +7,6 @@ import { freeSlug, slugOf } from './slugs';
 import { BodyReader } from './validate';
 
 const STATUSES = ['DRAFT', 'AVAILABLE', 'RESERVED', 'SOLD', 'RETURNED'] as const;
-const SOURCES = ['PURCHASED', 'NEW_STOCK', 'CONSIGNMENT'] as const;
 const PHOTO_KINDS: readonly PhotoKind[] = ['MAIN', 'BACK', 'HEADSTOCK', 'BRIDGE', 'FRETBOARD', 'FLAW', 'OTHER'];
 const INT_MAX = 2_147_483_647;
 
@@ -46,24 +45,17 @@ function readItem(body: unknown) {
     title: r.requiredText('title', 'Nhập tên sản phẩm.'),
     slug: r.text('slug'),
     summary: r.text('summary'),
-    conditionGrade:
-      r.text('conditionGrade') === null ? null : r.oneOf('conditionGrade', GRADE_ORDER, 'Mức tình trạng không hợp lệ.'),
     weightGrams: r.integer('weightGrams', 1, 'Cân nặng phải lớn hơn 0.', INT_MAX),
     yearMade: r.integer('yearMade', 1900, 'Năm sản xuất chưa hợp lệ.', 9999),
     madeIn: r.text('madeIn'),
     priceVnd: r.requiredInteger('priceVnd', 0, 'Nhập giá bán.', 'Giá không được âm.'),
     compareAtPriceVnd: r.integer('compareAtPriceVnd', 0, 'Giá so sánh không được âm.'),
     status: r.oneOf('status', STATUSES, 'Chọn trạng thái.'),
-    source: r.oneOf('source', SOURCES, 'Chọn nguồn gốc.'),
     acceptsOffers: r.boolean('acceptsOffers'),
     photos: r.list('photos').map((p) => ({
       key: typeof p.key === 'string' ? p.key.trim() : '',
       kind: PHOTO_KINDS.find((k) => k === p.kind) ?? 'OTHER',
       altText: typeof p.altText === 'string' ? p.altText.trim() || null : null,
-    })),
-    flaws: r.list('flaws').map((f) => ({
-      title: typeof f.title === 'string' ? f.title.trim() : '',
-      description: typeof f.description === 'string' ? f.description.trim() || null : null,
     })),
   };
   r.done();
@@ -90,10 +82,11 @@ export async function saveItem(id: number | null, body: unknown): Promise<ItemDe
     const slug = await freeSlug(db, 'items', wanted, current?.slug ?? null);
     const state = statusChange(current ?? { status: 'DRAFT', published_at: null, sold_at: null }, input.status);
 
+    // Shop chỉ bán đàn mới, nên hai cột tình trạng và nguồn hàng luôn ghi một giá trị.
     const values = [
       modelId, sku, input.serialNo, input.title, slug, input.summary,
-      input.conditionGrade, input.weightGrams, input.yearMade, input.madeIn, input.priceVnd,
-      input.compareAtPriceVnd, input.source, input.acceptsOffers,
+      'NEW', input.weightGrams, input.yearMade, input.madeIn, input.priceVnd,
+      input.compareAtPriceVnd, 'NEW_STOCK', input.acceptsOffers,
       state.status, state.published_at, state.sold_at,
     ];
     const columns = `product_model_id, sku, serial_no, title, slug, summary, condition_grade, weight_grams,
@@ -108,7 +101,7 @@ export async function saveItem(id: number | null, body: unknown): Promise<ItemDe
             [...values, id],
           );
     const itemId = rows[0].id;
-    await replacePhotosAndFlaws(db, itemId, input);
+    await replacePhotos(db, itemId, input);
     return (await findItem(db, { id: itemId }))!;
   });
 }
@@ -201,26 +194,16 @@ async function modelFor(
   return added[0].id;
 }
 
-async function replacePhotosAndFlaws(db: Db, itemId: number, input: ItemInput) {
+async function replacePhotos(db: Db, itemId: number, input: ItemInput) {
   const photos = input.photos.filter((p) => p.key);
-  const flaws = input.flaws.filter((f) => f.title);
 
   await db.query('delete from item_photos where item_id = $1', [itemId]);
-  await db.query('delete from item_flaws where item_id = $1', [itemId]);
   if (photos.length > 0) {
     await db.query(
       `insert into item_photos (item_id, r2_key, kind, alt_text, sort_order)
        select $1, key, kind, alt, ord - 1
          from unnest($2::text[], $3::text[], $4::text[]) with ordinality as t(key, kind, alt, ord) order by ord`,
       [itemId, photos.map((p) => p.key), photos.map((p) => p.kind), photos.map((p) => p.altText)],
-    );
-  }
-  if (flaws.length > 0) {
-    await db.query(
-      `insert into item_flaws (item_id, title, description, sort_order)
-       select $1, title, description, ord - 1
-         from unnest($2::text[], $3::text[]) with ordinality as t(title, description, ord) order by ord`,
-      [itemId, flaws.map((f) => f.title), flaws.map((f) => f.description)],
     );
   }
 }

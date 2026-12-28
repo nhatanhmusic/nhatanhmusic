@@ -1,20 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { ConditionBadge } from '@/components/ui/ConditionBadge';
 import { IconCamera } from '@/components/ui/Icons';
-import type { ConditionGrade, PhotoView } from '@/lib/types';
+import type { PhotoView } from '@/lib/types';
 
 /** design/screens/chi-tiet-san-pham.html — ảnh lớn + 5 góc bên dưới. */
 export function Gallery({
   photos,
   title,
-  grade,
   serialNo,
 }: {
   photos: PhotoView[];
   title: string;
-  grade?: ConditionGrade | null;
   serialNo?: string | null;
 }) {
   const [active, setActive] = useState(0);
@@ -36,7 +33,6 @@ export function Gallery({
           alt={current?.altText ?? `${title} — ảnh chụp tại shop`}
           style={{ objectFit: 'contain', background: 'var(--color-paper)' }}
         />
-        <ConditionBadge grade={grade} style={{ position: 'absolute', top: 15, left: 15 }} />
         {serialNo && (
           <div
             style={{

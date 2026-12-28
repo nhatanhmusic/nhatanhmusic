@@ -8,20 +8,13 @@ import { ApiRequestError, adminApi } from '@/lib/api';
 import { formatVnd } from '@/lib/format';
 import { readToken } from '@/lib/session';
 import {
-  GRADE_LABEL,
-  GRADE_ORDER,
   NEXT_STATUSES,
-  SOURCE_LABEL,
   STATUS_LABEL,
   type BrandRow,
   type CategoryRow,
-  type ConditionGrade,
   type ItemDetail,
-  type ItemSource,
   type ItemStatus,
 } from '@/lib/types';
-
-type FlawRow = { title: string; description: string };
 
 const NO_BRAND = 'none';
 const NEW_BRAND = 'new';
@@ -63,20 +56,15 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
     price: card ? String(card.priceVnd) : '',
     summary: existing?.summary ?? '',
     status: (card?.status ?? 'AVAILABLE') as ItemStatus,
-    conditionGrade: (card?.conditionGrade ?? null) as ConditionGrade | null,
     weightGrams: card?.weightGrams ? String(card.weightGrams) : '',
     yearMade: card?.yearMade ? String(card.yearMade) : '',
     madeIn: card?.madeIn ?? '',
     serialNo: existing?.serialNo ?? '',
     sku: card?.sku ?? '',
     compareAtPrice: card?.compareAtPriceVnd ? String(card.compareAtPriceVnd) : '',
-    source: (card?.source ?? 'PURCHASED') as ItemSource,
     acceptsOffers: card?.acceptsOffers ?? false,
   });
   const [photos, setPhotos] = useState<PickedPhoto[]>(() => fromSaved(existing?.photos ?? []));
-  const [flaws, setFlaws] = useState<FlawRow[]>(
-    existing?.flaws.map((f) => ({ title: f.title, description: f.description ?? '' })) ?? [],
-  );
 
   const busy = progress !== null;
   const isDraft = !existing || existing.card.status === 'DRAFT';
@@ -127,12 +115,10 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
     slug: card?.slug ?? null,
     sku: form.sku.trim() || null,
     serialNo: form.serialNo.trim() || null,
-    conditionGrade: form.conditionGrade,
     weightGrams: numberOrNull(form.weightGrams),
     yearMade: numberOrNull(form.yearMade),
     madeIn: form.madeIn.trim() || null,
     compareAtPriceVnd: numberOrNull(form.compareAtPrice),
-    source: form.source,
     acceptsOffers: form.acceptsOffers,
     photos: list
       .filter((p) => p.key)
@@ -141,9 +127,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
         kind: i === 0 ? 'MAIN' : p.kind === 'MAIN' ? 'OTHER' : p.kind,
         altText: p.altText,
       })),
-    flaws: flaws
-      .filter((f) => f.title.trim())
-      .map((f) => ({ title: f.title.trim(), description: f.description.trim() || null })),
   });
 
   /** Kiểm trước khi gửi: báo một lượt mọi ô còn thiếu. */
@@ -370,23 +353,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
         <div className="item-form-card">
           <span className="field-hint">Ô nào để trống thì trang khách không hiện dòng đó.</span>
 
-          <div className="field" role="group" aria-label="Tình trạng">
-            <span className="field-label">Tình trạng</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {GRADE_ORDER.map((grade) => (
-                <button
-                  key={grade}
-                  type="button"
-                  className={`pill item-form-pill${form.conditionGrade === grade ? ' pill-on' : ''}`}
-                  onClick={() => set('conditionGrade', form.conditionGrade === grade ? null : grade)}
-                  aria-pressed={form.conditionGrade === grade}
-                >
-                  {GRADE_LABEL[grade]}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="grid-3" style={{ gap: 16 }}>
             <label className="field">
               <span className="field-label">Cân nặng (gram)</span>
@@ -451,21 +417,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
             </label>
           </div>
 
-          <label className="field">
-            <span className="field-label">Nguồn hàng</span>
-            <select
-              className="input"
-              value={form.source}
-              onChange={(e) => set('source', e.target.value as ItemSource)}
-            >
-              {(Object.keys(SOURCE_LABEL) as ItemSource[]).map((s) => (
-                <option key={s} value={s}>
-                  {SOURCE_LABEL[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-
           <label className="frow" style={{ gap: 10 }}>
             <input
               type="checkbox"
@@ -475,45 +426,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
             <span className="box">{form.acceptsOffers && '✓'}</span>
             Cho khách trả giá qua Zalo
           </label>
-
-          <div className="field">
-            <span className="field-label">Vết xước, khuyết điểm</span>
-            {flaws.map((flaw, i) => (
-              <div key={i} className="flaw-row">
-                <input
-                  className="input"
-                  value={flaw.title}
-                  maxLength={200}
-                  onChange={(e) => setFlaws(flaws.map((f, j) => (j === i ? { ...f, title: e.target.value } : f)))}
-                  placeholder="Xước nhẹ sau lưng đàn"
-                  aria-label="Khuyết điểm"
-                />
-                <input
-                  className="input"
-                  value={flaw.description}
-                  onChange={(e) => setFlaws(flaws.map((f, j) => (j === i ? { ...f, description: e.target.value } : f)))}
-                  placeholder="Ghi thêm (không bắt buộc)"
-                  aria-label="Ghi thêm về khuyết điểm"
-                />
-                <button
-                  type="button"
-                  className="pill"
-                  onClick={() => setFlaws(flaws.filter((_, j) => j !== i))}
-                  aria-label="Xóa khuyết điểm"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="btn btn-alt btn-sm"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => setFlaws([...flaws, { title: '', description: '' }])}
-            >
-              + Thêm khuyết điểm
-            </button>
-          </div>
         </div>
       </details>
 

@@ -19,7 +19,7 @@ const GROUPS: [string, [string, string][]][] = [
       ['NUT_SLOT', 'Rãnh lược đúng độ sâu, không kẹt dây'],
       ['FRET_LEVEL', 'Phím đều, không có phím cao'],
       ['FRET_ENDS', 'Đầu phím không cấn tay'],
-      ['FRET_WEAR', 'Mức mòn phím'],
+      ['FRET_WEAR', 'Phím không mòn'],
       ['FRETBOARD', 'Mặt phím không nứt, không khô'],
     ],
   ],
@@ -54,7 +54,7 @@ const GROUPS: [string, [string, string][]][] = [
     'Thân đàn & bàn giao',
     [
       ['BODY_CRACK', 'Thân đàn không nứt, không hở keo'],
-      ['FINISH', 'Lớp sơn — ghi rõ mọi khuyết điểm'],
+      ['FINISH', 'Lớp sơn đều, không trầy xước'],
       ['BINDING', 'Nẹp viền không bong'],
       ['INTONATION', 'Intonation chuẩn trên cả 6 dây'],
     ],

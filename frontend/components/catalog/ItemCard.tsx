@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ConditionBadge } from '@/components/ui/ConditionBadge';
 import { discountPercent, formatVnd, formatWeight, monthlyInstallment } from '@/lib/format';
 import type { ItemCard as ItemCardType } from '@/lib/types';
 
@@ -21,17 +20,11 @@ export function ItemCard({ item, imageHeight = 224 }: { item: ItemCardType; imag
             loading="lazy"
           />
         </div>
-        <ConditionBadge
-          grade={item.conditionGrade}
-          style={{ position: 'absolute', top: 11, left: 11 }}
-        />
         {off && !sold && (
           <span className="tag tag-discount" style={{ position: 'absolute', top: 11, right: 11 }}>
             -{off}%
           </span>
         )}
-        {/* Chỉ gắn nhãn khi có thông tin thật để nói. Cả web đều là hàng một cây
-            nên "Chỉ còn 1 cây" dán khắp nơi thành ra vô nghĩa. */}
         {sold ? (
           <span className="tag tag-danger" style={{ position: 'absolute', bottom: 11, left: 11 }}>
             Đã bán

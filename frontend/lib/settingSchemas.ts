@@ -171,12 +171,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         { kind: 'text', key: 'reservedTitle', label: 'Đang giữ chỗ — tiêu đề' },
         { kind: 'textarea', key: 'reservedBody', label: 'Đang giữ chỗ — mô tả', hint: '{phone} = hotline' },
       ]),
-      flatSection('flaws', 'Khối khuyết điểm', [
-        { kind: 'text', key: 'flawsEyebrow', label: 'Nhãn nhỏ' },
-        { kind: 'text', key: 'flawsTitle', label: 'Tiêu đề' },
-        { kind: 'textarea', key: 'flawsBody', label: 'Đoạn dẫn' },
-        { kind: 'text', key: 'flawsNone', label: 'Khi không có khuyết điểm' },
-      ]),
       flatSection('inspection', 'Khối kiểm tra 32 điểm', [
         { kind: 'text', key: 'inspectionEyebrow', label: 'Nhãn nhỏ' },
         { kind: 'text', key: 'inspectionTitle', label: 'Tiêu đề' },

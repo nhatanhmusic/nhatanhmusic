@@ -17,7 +17,7 @@ import { ApiError, fromDatabase, notFound } from '@/lib/server/errors';
 import { INSPECTION_POINTS } from '@/lib/server/inspection-template';
 import { mediaStatus, presignPhoto, type PresignInput } from '@/lib/server/media';
 import { saveSetting, settingRows } from '@/lib/server/site-settings';
-import { GRADE_LABEL, STATUS_LABEL, type ConditionGrade, type ItemStatus } from '@/lib/types';
+import { STATUS_LABEL, type ItemStatus } from '@/lib/types';
 
 /**
  * API cho trang quản trị, gom một chỗ để nhìn vào thấy ngay có những đường nào.
@@ -50,7 +50,6 @@ const ROUTES: Record<string, Handler> = {
         status: Object.hasOwn(STATUS_LABEL, status) ? (status as ItemStatus) : undefined,
         category: sp.get('category') ?? undefined,
         brand: sp.getAll('brand'),
-        grade: sp.getAll('grade').filter((g): g is ConditionGrade => Object.hasOwn(GRADE_LABEL, g)),
         q: sp.get('q') ?? undefined,
         sort: sp.get('sort') ?? undefined,
         page: Number(sp.get('page') ?? 0),
