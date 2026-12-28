@@ -1,5 +1,4 @@
 import { fill } from './richtext';
-import type { ConditionGrade } from './types';
 
 /**
  * Nội dung tĩnh của web, lấy từ bảng `site_settings` (sửa ở /admin/noi-dung).
@@ -57,7 +56,6 @@ export interface SectionText {
   title: string;
   body?: string;
   linkLabel?: string;
-  footnote?: string;
   emptyTitle?: string;
   emptyBody?: string;
 }
@@ -65,7 +63,6 @@ export interface SectionText {
 export interface HomeSections {
   brands: SectionText;
   newest: SectionText;
-  grades: SectionText;
   reviews: SectionText;
 }
 
@@ -133,7 +130,6 @@ export interface SiteSettings {
   trust_points: string[];
   home_hero: HomeHero;
   collaborator: Collaborator;
-  grade_meanings: Record<ConditionGrade, string>;
   reviews: Review[];
   buybox_promises: BuyBoxPromise[];
   home_sections: HomeSections;
@@ -169,13 +165,11 @@ const FALLBACK: SiteSettings = {
     stats: [],
   },
   collaborator: { navLabel: 'Cộng tác viên', eyebrow: '', title: 'Cộng tác viên', body: '' },
-  grade_meanings: {} as Record<ConditionGrade, string>,
   reviews: [],
   buybox_promises: [],
   home_sections: {
     brands: T('Mua theo hãng'),
     newest: T('Đàn đang có sẵn'),
-    grades: T('Thang tình trạng'),
     reviews: T('Đánh giá'),
   },
   catalog_page: {

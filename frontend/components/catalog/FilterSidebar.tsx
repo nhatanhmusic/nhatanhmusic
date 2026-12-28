@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
 import { IconCheck, IconCross } from '@/components/ui/Icons';
 import { formatVnd } from '@/lib/format';
@@ -67,6 +66,9 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
     push(next);
   };
 
+  // Chỉ hiện mức đang có cây, hoặc mức khách đang chọn.
+  const grades = facets.grades.filter((g) => g.count > 0 || current.grades.includes(g.value));
+
   return (
     <aside className="card filters" aria-label="Bộ lọc sản phẩm">
       <button type="button" className="filters-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -113,29 +115,28 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
         </div>
       </div>
 
-      <div className="fgroup">
-        <div className="fhead">Tình trạng</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-          {facets.grades.map((grade) => {
-            const checked = current.grades.includes(grade.value);
-            return (
-              <label className="frow" key={grade.value}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggleMulti('grade', grade.value)}
-                />
-                <span className="box">{checked && <IconCheck size={10} color="var(--color-cream)" />}</span>
-                {grade.label}
-                <span className="count">{grade.count}</span>
-              </label>
-            );
-          })}
-          <Link href="/thang-tinh-trang" style={{ fontSize: 'var(--text-sm)', fontWeight: 600, paddingTop: 2 }}>
-            Các mức này nghĩa là gì?
-          </Link>
+      {grades.length > 0 && (
+        <div className="fgroup">
+          <div className="fhead">Tình trạng</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+            {grades.map((grade) => {
+              const checked = current.grades.includes(grade.value);
+              return (
+                <label className="frow" key={grade.value}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleMulti('grade', grade.value)}
+                  />
+                  <span className="box">{checked && <IconCheck size={10} color="var(--color-cream)" />}</span>
+                  {grade.label}
+                  <span className="count">{grade.count}</span>
+                </label>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="fgroup">
         <div className="fhead">Khoảng giá</div>

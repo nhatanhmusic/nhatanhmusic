@@ -13,6 +13,8 @@ const nextConfig = {
       { source: '/dich-vu', destination: '/dan', permanent: false },
       { source: '/khoa-hoc', destination: '/dan', permanent: false },
       { source: '/ban-dan', destination: '/cong-tac-vien', permanent: false },
+      { source: '/thang-tinh-trang', destination: '/dan', permanent: false },
+      { source: '/chinh-sach-bao-mat', destination: '/', permanent: false },
       { source: '/theo-doi', destination: '/dan', permanent: false },
     ];
   },

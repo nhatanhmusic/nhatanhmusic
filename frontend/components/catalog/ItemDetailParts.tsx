@@ -120,14 +120,6 @@ export function BuyBox({
           }}
         >
           <ConditionBadge grade={card.conditionGrade} />
-          {card.conditionGrade && (
-            <>
-              <Link href="/thang-tinh-trang" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                Mức này nghĩa là gì?
-              </Link>
-              <span style={{ opacity: 0.4 }}>|</span>
-            </>
-          )}
           <span>Mã {card.sku}</span>
         </div>
       </div>
@@ -273,7 +265,7 @@ export function BuyBox({
   );
 }
 
-/** "Khuyết điểm của đúng cây này" — cam kết hoàn tiền dựa vào danh sách này. */
+/** "Khuyết điểm của đúng cây này": những vết shop đã ghi lại. */
 export function FlawList({
   flaws,
   grade,

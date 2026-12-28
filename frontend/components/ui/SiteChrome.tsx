@@ -196,7 +196,6 @@ export async function SiteFooter() {
                 {link.label}
               </Link>
             ))}
-            {/* Ghi chú bảo mật đặt ở cột cuối, theo bản thiết kế */}
             {i === columns.length - 1 && footer.privacyNote && (
               <p style={{ fontSize: 'var(--text-sm)', paddingTop: 'var(--sp-2)' }}>
                 <RichText text={footer.privacyNote} />

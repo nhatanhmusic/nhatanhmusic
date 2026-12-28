@@ -1,5 +1,3 @@
-import { GRADE_LABEL, GRADE_ORDER } from './types';
-
 /**
  * Mô tả hình dạng từng khối nội dung, để trang quản trị dựng ra form tử tế thay
  * vì bắt người dùng gõ JSON. Thêm một khối mới trong migration thì thêm một mục
@@ -90,12 +88,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     ],
   },
 
-  grade_meanings: {
-    shape: 'map',
-    multiline: true,
-    entries: GRADE_ORDER.map((grade) => ({ key: grade, label: GRADE_LABEL[grade] })),
-  },
-
   reviews: {
     shape: 'objectList',
     itemNoun: 'đánh giá',
@@ -147,13 +139,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         { kind: 'text', key: 'linkLabel', label: 'Chữ link', hint: '{count} = số cây' },
         { kind: 'text', key: 'emptyTitle', label: 'Khi chưa có cây nào — tiêu đề' },
         { kind: 'text', key: 'emptyBody', label: 'Khi chưa có cây nào — mô tả' },
-      ]),
-      section('grades', 'Thang tình trạng (khối xanh)', [
-        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
-        { kind: 'text', key: 'title', label: 'Tiêu đề' },
-        { kind: 'textarea', key: 'body', label: 'Đoạn dẫn' },
-        { kind: 'textarea', key: 'footnote', label: 'Dòng ghi chú dưới cùng' },
-        { kind: 'text', key: 'linkLabel', label: 'Chữ link' },
       ]),
       section('reviews', 'Đánh giá', [
         { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
@@ -212,7 +197,7 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     shape: 'object',
     fields: [
       { kind: 'text', key: 'tagline', label: 'Câu giới thiệu' },
-      { kind: 'textarea', key: 'privacyNote', label: 'Ghi chú bảo mật' },
+      { kind: 'textarea', key: 'privacyNote', label: 'Ghi chú nhỏ ở cột cuối', hint: 'Để trống thì không hiện.' },
       {
         kind: 'objectList',
         key: 'columns',
@@ -240,17 +225,11 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     fields: [
       { kind: 'text', key: 'contactTitle', label: 'Tiêu đề ô liên hệ' },
       { kind: 'text', key: 'backLabel', label: 'Chữ nút quay lại' },
-      ...[
-        ['thang-tinh-trang', 'Trang Thang tình trạng'],
-        ['bao-hanh', 'Trang Bảo hành & đổi trả'],
-        ['chinh-sach-bao-mat', 'Trang Chính sách bảo mật'],
-      ].map(([slug, label]) =>
-        section(slug, label, [
-          { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
-          { kind: 'text', key: 'title', label: 'Tiêu đề' },
-          { kind: 'textarea', key: 'body', label: 'Nội dung' },
-        ]),
-      ),
+      section('bao-hanh', 'Trang Bảo hành', [
+        { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },
+        { kind: 'text', key: 'title', label: 'Tiêu đề' },
+        { kind: 'textarea', key: 'body', label: 'Nội dung' },
+      ]),
     ],
   },
 };

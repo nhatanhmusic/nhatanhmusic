@@ -91,15 +91,6 @@ export function IconReturn({ size = 19, color = 'var(--color-green-mid)' }: Icon
   );
 }
 
-export function IconInfo({ size = 19, color = '#D4B784' }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} aria-hidden>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5.5M12 7.8v.3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export function IconChevronDown({ size = 12, color = 'currentColor' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} aria-hidden>

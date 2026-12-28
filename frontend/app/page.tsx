@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ItemGrid } from '@/components/catalog/ItemCard';
 import { IconArrowRight, IconCamera, IconStar } from '@/components/ui/Icons';
-import { GradesSection } from '@/components/ui/Sections';
 import {
   SectionHeading,
   SiteFooter,
@@ -223,10 +222,6 @@ export default async function HomePage() {
           </div>
         )}
       </section>
-
-      <div style={{ paddingTop: 60 }}>
-        <GradesSection settings={settings} link />
-      </div>
 
       {/* ══ ĐÁNH GIÁ ══ */}
       {reviews.length > 0 && (

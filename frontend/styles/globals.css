@@ -1155,7 +1155,7 @@ button.photo-cover { cursor: pointer; }
 @media (max-width: 640px) {
   .grid-4, .grid-3, .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .site-footer .footer-grid { gap: var(--sp-8) var(--sp-5); }
-  .site-footer .footer-col:first-child, .site-footer .footer-col:last-child { grid-column: 1 / -1; }
+  .site-footer .footer-col:first-child, .site-footer .footer-col:last-child:nth-child(even) { grid-column: 1 / -1; }
   .utility-name { display: none; }
   .trust-strip .trust { align-items: flex-start; font-size: 12.5px; line-height: 1.4; }
   .trust-strip .trust svg { margin-top: 1px; }

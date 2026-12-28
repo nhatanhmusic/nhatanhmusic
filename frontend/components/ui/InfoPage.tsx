@@ -2,24 +2,15 @@ import Link from 'next/link';
 import { SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
 import { RichBlock } from '@/lib/richtext';
 import { getSettings } from '@/lib/server/public';
-import type { PlaceholderPage, SiteSettings } from '@/lib/settings';
+import type { PlaceholderPage } from '@/lib/settings';
 import { zaloUrl } from '@/lib/zalo';
 import { ZaloButton } from './ZaloButton';
 
 /**
- * Trang giới thiệu ngắn: cộng tác viên, thang tình trạng, bảo hành, bảo mật. Mọi việc
- * đều chốt qua Zalo nên trang chỉ cần nội dung và một nút nhắn tin.
+ * Trang giới thiệu ngắn: cộng tác viên, bảo hành. Mọi việc đều chốt qua Zalo nên trang chỉ cần nội dung và một nút nhắn tin.
  */
-export async function InfoPage({
-  page,
-  Section,
-}: {
-  page?: PlaceholderPage;
-  /** Khối nội dung đầy đủ bên dưới, ví dụ thang 6 mức tình trạng. */
-  Section?: React.ComponentType<{ settings: SiteSettings }>;
-}) {
-  const settings = await getSettings();
-  const { shop_contact: shop, placeholder_pages: pages } = settings;
+export async function InfoPage({ page }: { page?: PlaceholderPage }) {
+  const { shop_contact: shop, placeholder_pages: pages } = await getSettings();
 
   const eyebrow = page?.eyebrow ?? '';
   const title = page?.title ?? '';
@@ -31,7 +22,7 @@ export async function InfoPage({
       <UtilityBar />
       <SiteHeader />
       <TrustStrip />
-      <div className="container" style={{ paddingTop: 52, paddingBottom: Section ? 0 : 52 }}>
+      <div className="container" style={{ paddingTop: 52, paddingBottom: 52 }}>
         <div
           className="card"
           style={{ maxWidth: 680, margin: '0 auto', padding: 40, display: 'flex', flexDirection: 'column', gap: 16 }}
@@ -67,16 +58,15 @@ export async function InfoPage({
           </div>
         </div>
       </div>
-      {Section && <Section settings={settings} />}
       <SiteFooter />
     </>
   );
 }
 
 /** Trang có nội dung nằm trong khối "Các trang riêng" của /admin/noi-dung, lấy theo slug. */
-export async function PolicyPage({ slug, Section }: { slug: string; Section?: React.ComponentType<{ settings: SiteSettings }> }) {
+export async function PolicyPage({ slug }: { slug: string }) {
   const { placeholder_pages: pages } = await getSettings();
-  return <InfoPage page={pages[slug] as PlaceholderPage | undefined} Section={Section} />;
+  return <InfoPage page={pages[slug] as PlaceholderPage | undefined} />;
 }
 
 /** Tiêu đề tab trình duyệt, lấy cùng nguồn. */

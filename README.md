@@ -60,7 +60,7 @@ Chia theo **nghiệp vụ**, không chia theo `controllers/` `services/` `entiti
 | Tiền là `BIGINT` đơn vị đồng, không bao giờ dùng số thực | `items.price_vnd`, `formatVnd()` |
 | Đổi trạng thái chỉ qua một cửa duy nhất | `statusChange` trong `lib/server/admin-items.ts` |
 | Sáu mức tình trạng, không thêm bớt; chưa xếp mức thì không hiện | `tokens.css`, `types.ts` |
-| Khuyết điểm ghi thành bảng riêng để giữ được cam kết hoàn tiền | `item_flaws`, `FlawList.tsx` |
+| Khuyết điểm ghi thành bảng riêng, hiện từng vết kèm ảnh | `item_flaws`, `FlawList.tsx` |
 | Xóa mềm bằng `deleted_at`, không `DELETE` thật | `deleteItem` trong `lib/server/admin-items.ts` |
 | Chặn `/admin` ở cả middleware lẫn API | `middleware.ts`, `requireStaff` trong `lib/server/auth.ts` |
 | Trang chi tiết render ở server, `og:image` là ảnh thật của cây đó | `app/dan/[slug]/generateMetadata` |
@@ -85,9 +85,9 @@ PUT /api/v1/admin/items/11/status  {"status":"DRAFT"}
 | Hãng và danh mục (quyết định menu trên web) | `/admin/danh-muc` |
 | Hotline, địa chỉ, giờ mở cửa, tiêu đề trang chủ, nút Cộng tác viên, đánh giá, dải cam kết | `/admin/noi-dung` |
 
-Nội dung ở `/admin/noi-dung` lưu trong bảng `site_settings`, trang khách làm mới sau **30 giây**. Có 12 khối: thông tin shop, dải cam kết,
-hero, cộng tác viên, 6 mức tình trạng, đánh giá, cam kết hộp mua, **tiêu đề các khối
-trang chủ, trang danh sách, trang chi tiết, chân trang, 3 trang chính sách**.
+Nội dung ở `/admin/noi-dung` lưu trong bảng `site_settings`, trang khách làm mới sau **30 giây**. Có 11 khối: thông tin shop, dải cam kết,
+hero, cộng tác viên, đánh giá, cam kết hộp mua, **tiêu đề các khối
+trang chủ, trang danh sách, trang chi tiết, chân trang, trang bảo hành**.
 
 Mọi ô văn bản có thanh công cụ: **đậm**, _nghiêng_, link, gạch đầu dòng, xem trước
 (Ctrl+B / Ctrl+I / Ctrl+K). Bên dưới lưu là chữ thuần với cú pháp `**đậm**`
