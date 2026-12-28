@@ -96,6 +96,10 @@ Chưa làm kho 2 thì web vẫn chạy: nút **Chọn ảnh** bị ẩn, trang h
 5. Deploy. Bước build tự cập nhật bảng trong database rồi mới dựng web. Không đọc được
    database thì build **dừng lại**, bản đang chạy giữ nguyên.
 
+Lúc tạo dự án Cloudflare chưa cho chọn nhánh, nên lần build đầu chạy trên `main`. Đổi nhánh
+trong Settings → Builds → Production branch rồi **push một commit** lên nhánh đó. Nút
+"Retry build" vẫn build lại nhánh cũ. `DATABASE_URL` phải có ở cả hai chỗ: Runtime và Builds.
+
 **Đừng deploy từ máy lập trình viên:** `next build` ở máy đọc `.env.local`. Để Cloudflare
 tự build từ GitHub.
 
