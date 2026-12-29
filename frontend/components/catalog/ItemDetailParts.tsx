@@ -2,18 +2,20 @@ import Link from 'next/link';
 import { ZaloButton } from '@/components/ui/ZaloButton';
 import {
   IconArrowRight,
+  IconCamera,
+  IconChat,
   IconCheck,
   IconCross,
-  IconReturn,
+  IconGift,
+  IconPin,
   IconShield,
   IconTruck,
   IconWrench,
 } from '@/components/ui/Icons';
-import { discountPercent, formatDate, formatVnd, formatWeight, monthlyInstallment } from '@/lib/format';
+import { discountPercent, formatDate, formatVnd, formatWeight } from '@/lib/format';
 import { RichText } from '@/lib/richtext';
 import {
   contactVars,
-  fillPlaceholders,
   type BuyBoxPromise,
   type ProductPage,
   type ShopContact,
@@ -72,6 +74,16 @@ export function ItemFactsBar({ item }: { item: ItemDetail }) {
   );
 }
 
+const PROMISE_ICON = {
+  truck: IconTruck,
+  shield: IconShield,
+  wrench: IconWrench,
+  gift: IconGift,
+  camera: IconCamera,
+  chat: IconChat,
+  pin: IconPin,
+};
+
 /** Hộp mua: chốt đơn qua Zalo, web không nhận đặt hàng. Đàn SOLD thì ẩn nút và gợi ý cây tương tự (design/FRONTEND.md). */
 export function BuyBox({
   item,
@@ -93,7 +105,6 @@ export function BuyBox({
   const itemRef = `${card.title} (mã ${card.sku}), giá ${formatVnd(card.priceVnd)}\n${SHOP.siteUrl}/dan/${card.slug}`;
   const vars = {
     ...contactVars(shop),
-    monthly: monthlyInstallment(card.priceVnd),
     passed: item.inspection?.passedCount,
     total: item.inspection?.totalCount,
     date: item.inspection ? formatDate(item.inspection.checkedAt) : undefined,
@@ -131,11 +142,6 @@ export function BuyBox({
           )}
           {off && <span className="tag tag-discount">-{off}%</span>}
         </div>
-        {text.installmentLine && (
-          <span style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
-            <RichText text={text.installmentLine} vars={vars} />
-          </span>
-        )}
       </div>
 
       {sold ? (
@@ -188,11 +194,12 @@ export function BuyBox({
           {zalo && (
             <ZaloButton
               href={zalo}
-              message={`Chào shop, mình muốn hỏi cây ${itemRef}`}
+              message={`Chào shop, mình muốn ${reserved ? 'hỏi' : 'mua'} cây ${itemRef}`}
               className="btn btn-brass"
               style={{ minHeight: 'var(--control-h-lg)' }}
             >
-              Nhắn Zalo hỏi cây này
+              {/* Cây đang giữ cho khách khác thì chưa mua được, chỉ hỏi. */}
+              {reserved ? 'Nhắn Zalo hỏi cây này' : 'Mua ngay'}
             </ZaloButton>
           )}
           <div className="buy-more">
@@ -233,29 +240,28 @@ export function BuyBox({
 
       {promises.length > 0 && (
         <div className="card" style={{ padding: '2px 17px', marginTop: 2 }}>
-          {promises.map((promise, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'flex',
-                gap: 12,
-                padding: '13px 0',
-                borderBottom: i < promises.length - 1 ? '1px solid var(--color-line-soft)' : 'none',
-                fontSize: 'var(--text-base)',
-              }}
-            >
-              <span style={{ flexShrink: 0 }}>
-                {promise.icon === 'shield' ? (
-                  <IconShield />
-                ) : promise.icon === 'return' ? (
-                  <IconReturn />
-                ) : (
-                  <IconTruck />
-                )}
-              </span>
-              <span>{fillPlaceholders(promise.text, shop)}</span>
-            </div>
-          ))}
+          {promises.map((promise, i) => {
+            const Icon = PROMISE_ICON[promise.icon] ?? IconCheck;
+            return (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  padding: '13px 0',
+                  borderBottom: i < promises.length - 1 ? '1px solid var(--color-line-soft)' : 'none',
+                  fontSize: 'var(--text-base)',
+                }}
+              >
+                <span style={{ flexShrink: 0 }}>
+                  <Icon size={19} color="var(--color-green-mid)" />
+                </span>
+                <span>
+                  <RichText text={promise.text} vars={vars} />
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

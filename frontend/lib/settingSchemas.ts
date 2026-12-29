@@ -112,14 +112,18 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         options: [
           { value: 'truck', label: 'Xe giao hàng' },
           { value: 'shield', label: 'Khiên bảo hành' },
-          { value: 'return', label: 'Mũi tên đổi trả' },
+          { value: 'wrench', label: 'Cờ lê (setup)' },
+          { value: 'gift', label: 'Hộp quà' },
+          { value: 'camera', label: 'Máy ảnh' },
+          { value: 'chat', label: 'Khung chat (tư vấn)' },
+          { value: 'pin', label: 'Ghim địa chỉ' },
         ],
       },
       {
         kind: 'textarea',
         key: 'text',
         label: 'Nội dung',
-        hint: 'Gõ {city} để chèn tên thành phố từ khối Thông tin shop.',
+        hint: 'Gõ {city}, {address}, {phone}, {hours} để chèn thông tin shop. Hai dấu sao ở hai đầu là **in đậm**.',
       },
     ],
   },
@@ -162,7 +166,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     fields: [
       flatSection('buy', 'Hộp mua hàng', [
         { kind: 'text', key: 'availableLine', label: 'Dòng "còn hàng"' },
-        { kind: 'text', key: 'installmentLine', label: 'Dòng trả góp', hint: '{monthly} = tiền mỗi tháng' },
         { kind: 'text', key: 'inspectionBoxTitle', label: 'Ô kiểm tra — tiêu đề' },
         { kind: 'text', key: 'inspectionBoxBody', label: 'Ô kiểm tra — mô tả', hint: '{passed}/{total} {date}' },
         { kind: 'textarea', key: 'offerHint', label: 'Giải thích trả giá' },

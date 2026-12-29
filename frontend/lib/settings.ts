@@ -1,4 +1,3 @@
-import { fill } from './richtext';
 
 /**
  * Nội dung tĩnh của web, lấy từ bảng `site_settings` (sửa ở /admin/noi-dung).
@@ -47,7 +46,7 @@ export interface Review {
 }
 
 export interface BuyBoxPromise {
-  icon: 'truck' | 'shield' | 'return';
+  icon: 'truck' | 'shield' | 'wrench' | 'camera' | 'chat' | 'pin' | 'gift';
   text: string;
 }
 
@@ -79,7 +78,6 @@ export interface ProductPage {
   soldBody: string;
   reservedTitle: string;
   reservedBody: string;
-  installmentLine: string;
   inspectionBoxTitle: string;
   inspectionBoxBody: string;
   offerHint: string;
@@ -180,7 +178,6 @@ const FALLBACK: SiteSettings = {
     soldBody: '',
     reservedTitle: 'Cây này đang được giữ chỗ.',
     reservedBody: '',
-    installmentLine: '',
     inspectionBoxTitle: 'Đã qua kiểm tra 32 điểm',
     inspectionBoxBody: 'Đạt {passed}/{total} điểm.',
     offerHint: '',
@@ -206,9 +203,4 @@ export function mergeSettings(stored: Record<string, unknown>): SiteSettings {
 /** Biến từ Thông tin shop, dùng chung cho mọi câu có {city} {phone}… */
 export function contactVars(contact: ShopContact): Record<string, string> {
   return { city: contact.city, phone: contact.phone, address: contact.address, hours: contact.hours };
-}
-
-/** Chèn {city} và các chỗ trống khác trong câu cam kết. */
-export function fillPlaceholders(text: string, contact: ShopContact): string {
-  return fill(text, contactVars(contact));
 }

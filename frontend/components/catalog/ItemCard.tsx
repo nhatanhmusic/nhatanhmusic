@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { discountPercent, formatVnd, formatWeight, monthlyInstallment } from '@/lib/format';
+import { discountPercent, formatVnd, formatWeight } from '@/lib/format';
 import type { ItemCard as ItemCardType } from '@/lib/types';
 
 /** Thẻ đàn — design/screens/danh-sach-dan.html, khối "KẾT QUẢ". */
@@ -51,13 +51,9 @@ export function ItemCard({ item, imageHeight = 224 }: { item: ItemCardType; imag
               <span className="price-was">{formatVnd(item.compareAtPriceVnd)}</span>
             )}
           </div>
-          <span className="item-note">
-            {sold
-              ? 'Đã bán — xem cây tương tự'
-              : item.acceptsOffers
-                ? `Nhận trả giá · ${monthlyInstallment(item.priceVnd)}/tháng`
-                : `${monthlyInstallment(item.priceVnd)}/tháng · 12 tháng`}
-          </span>
+          {(sold || item.acceptsOffers) && (
+            <span className="item-note">{sold ? 'Đã bán — xem cây tương tự' : 'Nhận trả giá'}</span>
+          )}
         </div>
       </div>
     </Link>

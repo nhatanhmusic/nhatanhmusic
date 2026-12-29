@@ -82,11 +82,29 @@ export function IconShield({ size = 19, color = 'var(--color-green-mid)' }: Icon
   );
 }
 
-export function IconReturn({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
+export function IconGift({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
-      <path d="M3.5 8.5h13M6.5 5.5l-3 3 3 3" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20.5 15.5h-13M17.5 12.5l3 3-3 3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20" strokeLinejoin="round" />
+      <path d="M12 7.5C10.5 3 6 3.5 7 6c.5 1.2 2.5 1.5 5 1.5zM12 7.5C13.5 3 18 3.5 17 6c-.5 1.2-2.5 1.5-5 1.5z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconChat({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
+      <path d="M4 5h16v11H11l-4.5 3.5V16H4z" strokeLinejoin="round" />
+      <path d="M8 9h8M8 12h5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconPin({ size = 19, color = 'var(--color-green-mid)' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} aria-hidden>
+      <path d="M12 21c4.5-4.8 6.5-8 6.5-11a6.5 6.5 0 10-13 0c0 3 2 6.2 6.5 11z" strokeLinejoin="round" />
+      <circle cx="12" cy="10" r="2.3" />
     </svg>
   );
 }

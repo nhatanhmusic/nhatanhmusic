@@ -15,11 +15,6 @@ export function formatWeight(grams: number | null | undefined): string | null {
   return (grams / 1000).toFixed(2).replace('.', ',') + ' kg';
 }
 
-/** Trả góp 12 tháng, làm tròn nghìn — chỉ để hiển thị tham khảo. */
-export function monthlyInstallment(priceVnd: number, months = 12): string {
-  return formatVnd(Math.round(priceVnd / months / 1000) * 1000);
-}
-
 export function discountPercent(price: number, compareAt?: number | null): number | null {
   if (!compareAt || compareAt <= price) return null;
   return Math.round(((compareAt - price) / compareAt) * 100);

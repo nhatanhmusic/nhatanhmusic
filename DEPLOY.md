@@ -107,7 +107,7 @@ tự build từ GitHub.
 
 - [ ] Trang chủ hiện đúng hotline, không có chữ trong `[ngoặc vuông]`
 - [ ] `/dan` lọc và tìm được
-- [ ] Mở một cây đàn, bấm **Nhắn Zalo hỏi cây này**: Zalo mở đúng shop, dán ra đúng tên
+- [ ] Mở một cây đàn, bấm **Mua ngay**: Zalo mở đúng shop, dán ra đúng tên
       cây, SKU và link
 - [ ] `/admin` đăng nhập được, sửa giá một cây, sau khoảng một phút trang khách đổi theo
 - [ ] Tải thử một ảnh trong `/admin/dan`
