@@ -9,7 +9,9 @@ import { formatVnd } from '@/lib/format';
 import { readToken } from '@/lib/session';
 import { STATUS_LABEL, type ItemCard, type ItemStatus } from '@/lib/types';
 
-const STATUSES: (ItemStatus | 'ALL')[] = ['ALL', 'DRAFT', 'AVAILABLE', 'RESERVED', 'SOLD', 'RETURNED'];
+const STATUSES: (ItemStatus | 'ALL')[] = ['ALL', 'AVAILABLE', 'DRAFT', 'RESERVED', 'SOLD'];
+
+const PAGE_SIZE = 50;
 
 export default function AdminInventoryPage() {
   const [status, setStatus] = useState<ItemStatus | 'ALL'>('ALL');
@@ -28,7 +30,7 @@ export default function AdminInventoryPage() {
       const res = await adminApi.items(token, {
         status: status === 'ALL' ? undefined : status,
         q: q || undefined,
-        size: 50,
+        size: PAGE_SIZE,
         sort: 'newest',
       });
       setItems(res.content);
@@ -44,11 +46,29 @@ export default function AdminInventoryPage() {
     load();
   }, [load]);
 
-  async function publish(item: ItemCard) {
+  async function loadMore() {
     const token = readToken();
     if (!token) return;
     try {
-      await adminApi.changeStatus(token, item.id, 'AVAILABLE');
+      const res = await adminApi.items(token, {
+        status: status === 'ALL' ? undefined : status,
+        q: q || undefined,
+        size: PAGE_SIZE,
+        page: Math.floor(items.length / PAGE_SIZE),
+        sort: 'newest',
+      });
+      setItems((shown) => [...shown, ...res.content.filter((item) => !shown.some((s) => s.id === item.id))]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không tải được kho.');
+    }
+  }
+
+  async function changeStatus(item: ItemCard, to: ItemStatus) {
+    const token = readToken();
+    if (!token) return;
+    if (to === 'SOLD' && !confirm(`Đánh dấu "${item.title}" đã bán? Cây này sẽ không còn trong danh sách trên web.`)) return;
+    try {
+      await adminApi.changeStatus(token, item.id, to);
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không đổi được trạng thái.');
@@ -57,8 +77,8 @@ export default function AdminInventoryPage() {
 
   return (
     <AdminShell
-      title="Kho đàn & gear"
-      subtitle={`${total} cây trong kho`}
+      title="Kho đàn"
+      subtitle={status === 'ALL' && !q ? `${total} cây trong kho` : `${total} cây khớp`}
       actions={
         <Link href="/admin/dan/moi" className="btn btn-sm">
           + Thêm sản phẩm
@@ -134,9 +154,19 @@ export default function AdminInventoryPage() {
                       type="button"
                       className="pill"
                       style={{ marginRight: 8 }}
-                      onClick={() => publish(item)}
+                      onClick={() => changeStatus(item, 'AVAILABLE')}
                     >
-                      Lên kệ
+                      Đăng lên web
+                    </button>
+                  )}
+                  {(item.status === 'AVAILABLE' || item.status === 'RESERVED') && (
+                    <button
+                      type="button"
+                      className="pill"
+                      style={{ marginRight: 8 }}
+                      onClick={() => changeStatus(item, 'SOLD')}
+                    >
+                      Đánh dấu đã bán
                     </button>
                   )}
                   <Link href={`/admin/dan/${item.id}`} className="pill">
@@ -147,6 +177,13 @@ export default function AdminInventoryPage() {
             ))}
           </tbody>
         </table>
+        {items.length < total && (
+          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 'var(--sp-5)' }}>
+            <button type="button" className="btn btn-alt btn-sm" onClick={loadMore}>
+              Xem thêm {total - items.length} cây
+            </button>
+          </div>
+        )}
         </div>
       )}
     </AdminShell>

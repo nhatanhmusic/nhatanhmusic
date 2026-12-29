@@ -135,7 +135,6 @@ export const SCHEMAS: Record<string, SettingSchema> = {
     fields: [
       section('brands', 'Mua theo hãng', [
         { kind: 'text', key: 'title', label: 'Tiêu đề' },
-        { kind: 'text', key: 'linkLabel', label: 'Chữ link', hint: '{count} = số hãng' },
       ]),
       section('newest', 'Đàn mới về', [
         { kind: 'text', key: 'eyebrow', label: 'Nhãn nhỏ' },

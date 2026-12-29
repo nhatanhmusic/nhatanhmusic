@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { PhotoPicker, fromSaved, uploadPhoto, useMediaStatus, type PickedPhoto } from '@/components/admin/PhotoPicker';
 import { RichTextarea } from '@/components/admin/RichTextarea';
 import { ApiRequestError, adminApi } from '@/lib/api';
-import { formatVnd } from '@/lib/format';
+import { discountPercent, formatVnd } from '@/lib/format';
 import { readToken } from '@/lib/session';
 import {
   NEXT_STATUSES,
@@ -15,6 +15,15 @@ import {
   type ItemDetail,
   type ItemStatus,
 } from '@/lib/types';
+
+/** Chọn trạng thái nào thì khách thấy gì. */
+const STATUS_HINT: Record<ItemStatus, string> = {
+  DRAFT: 'Khách không thấy cây này.',
+  AVAILABLE: 'Khách thấy trên web và bấm mua được.',
+  RESERVED: 'Ẩn khỏi danh sách. Ai có link vẫn xem được, trang ghi là đang giữ chỗ.',
+  SOLD: 'Ẩn khỏi danh sách. Ai có link vẫn xem được, trang ghi là đã bán.',
+  RETURNED: 'Ẩn khỏi danh sách. Chọn "Đang bán" để đăng lại.',
+};
 
 const NO_BRAND = 'none';
 const NEW_BRAND = 'new';
@@ -67,6 +76,12 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
   const [photos, setPhotos] = useState<PickedPhoto[]>(() => fromSaved(existing?.photos ?? []));
 
   const busy = progress !== null;
+  const oldPrice = numberOrNull(form.compareAtPrice);
+  const off = discountPercent(numberOrNull(form.price) ?? 0, oldPrice);
+  /** Cây đã có thông số thì mở sẵn, khỏi tưởng là bị mất. */
+  const hasDetails = Boolean(
+    card?.weightGrams || card?.yearMade || card?.madeIn || card?.acceptsOffers || existing?.serialNo,
+  );
   const isDraft = !existing || existing.card.status === 'DRAFT';
   const currentCategory = card?.categorySlug;
   const currentBrand = card ? (card.brandName ?? null) : undefined;
@@ -142,6 +157,9 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
       ...(form.brand === NEW_BRAND && !form.newBrand.trim() ? { brandId: 'Nhập tên hãng.' } : {}),
       ...(form.categoryId ? {} : { categoryId: 'Chọn loại sản phẩm.' }),
       ...(numberOrNull(form.price) === null ? { priceVnd: 'Nhập giá bán.' } : {}),
+      ...(oldPrice !== null && oldPrice <= (numberOrNull(form.price) ?? 0)
+        ? { compareAtPriceVnd: 'Giá cũ phải cao hơn giá bán. Không giảm giá thì để trống.' }
+        : {}),
     };
   }
 
@@ -257,7 +275,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
           {fieldError('title')}
         </label>
 
-        <div className="grid-2" style={{ gap: 16 }}>
           <div className="field">
             <label className="field-label" htmlFor="item-brand">
               Hãng
@@ -286,23 +303,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
             {fieldError('brandId')}
           </div>
 
-          <label className="field">
-            <span className="field-label">Giá bán (đồng)</span>
-            <input
-              className="input"
-              inputMode="numeric"
-              value={form.price}
-              onChange={(e) => set('price', e.target.value)}
-              placeholder="8500000"
-            />
-            {fieldError('priceVnd') || (
-              <span className="field-hint">
-                {numberOrNull(form.price) === null ? 'Gõ đủ số 0.' : `Khách sẽ thấy: ${formatVnd(numberOrNull(form.price))}`}
-              </span>
-            )}
-          </label>
-        </div>
-
         <div className="field" role="group" aria-label="Loại sản phẩm">
           <span className="field-label">Loại</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -319,6 +319,42 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
             ))}
           </div>
           {fieldError('categoryId')}
+        </div>
+
+        <div className="grid-2" style={{ gap: 16 }}>
+          <label className="field">
+            <span className="field-label">Giá bán (đồng)</span>
+            <input
+              className="input"
+              inputMode="numeric"
+              value={form.price}
+              onChange={(e) => set('price', e.target.value)}
+              placeholder="8500000"
+            />
+            {fieldError('priceVnd') || (
+              <span className="field-hint">
+                {numberOrNull(form.price) === null ? 'Gõ đủ số 0.' : `Khách sẽ thấy: ${formatVnd(numberOrNull(form.price))}`}
+              </span>
+            )}
+          </label>
+
+          <label className="field">
+            <span className="field-label">Giá cũ, gạch ngang (không bắt buộc)</span>
+            <input
+              className="input"
+              inputMode="numeric"
+              value={form.compareAtPrice}
+              onChange={(e) => set('compareAtPrice', e.target.value)}
+              placeholder="9500000"
+            />
+            {fieldError('compareAtPriceVnd') || (
+              <span className="field-hint">
+                {off
+                  ? `Khách sẽ thấy: ${formatVnd(oldPrice)}, nhãn -${off}%`
+                  : 'Có giảm giá thì điền giá trước khi giảm.'}
+              </span>
+            )}
+          </label>
         </div>
 
         <div className="field">
@@ -344,11 +380,12 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
                 </option>
               ))}
             </select>
+            <span className="field-hint">{STATUS_HINT[form.status]}</span>
           </label>
         )}
       </section>
 
-      <details className="card item-form-more">
+      <details className="card item-form-more" open={hasDetails}>
         <summary>Thêm chi tiết (không bắt buộc)</summary>
         <div className="item-form-card">
           <span className="field-hint">Ô nào để trống thì trang khách không hiện dòng đó.</span>
@@ -384,16 +421,6 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
                 maxLength={80}
                 onChange={(e) => set('madeIn', e.target.value)}
                 placeholder="Indonesia"
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Giá cũ (gạch ngang)</span>
-              <input
-                className="input"
-                inputMode="numeric"
-                value={form.compareAtPrice}
-                onChange={(e) => set('compareAtPrice', e.target.value)}
-                placeholder="9500000"
               />
             </label>
             <label className="field">

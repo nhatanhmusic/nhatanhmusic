@@ -3,20 +3,16 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { IconCheck, IconCross } from '@/components/ui/Icons';
+import { PRICE_BANDS } from '@/lib/bands';
 import { formatVnd } from '@/lib/format';
-import type { ItemFilters } from '@/lib/types';
+import type { BandOption, ItemFilters } from '@/lib/types';
 
-/**
- * Bộ lọc nằm trên URL để chia sẻ link được (design/FRONTEND.md).
- * Bấm là điều hướng luôn — không cần nút "Áp dụng" cho bộ lọc đơn giản,
- * riêng khoảng giá thì có nút vì gõ số xong mới biết là xong.
- */
-export function FilterSidebar({ facets }: { facets: ItemFilters }) {
+/** Bộ lọc nằm trên URL để chia sẻ link được. Bấm mục nào là lọc luôn, không có nút "Áp dụng". */
+export function FilterSidebar({ facets, total }: { facets: ItemFilters; total: number }) {
   const router = useRouter();
   const params = useSearchParams();
   /** Chỉ dùng trên màn hình hẹp: bộ lọc gập lại để khách thấy đàn trước. */
   const [open, setOpen] = useState(false);
-  const active = [...params.keys()].filter((k) => k !== 'sort' && k !== 'page').length;
 
   const current = useMemo(
     () => ({
@@ -28,6 +24,14 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
     }),
     [params],
   );
+  /** Số mục đang bật. Từ khóa tìm kiếm không nằm trong bộ lọc nên không tính. */
+  const active =
+    (current.category ? 1 : 0) +
+    current.brands.length +
+    (current.priceMin || current.priceMax ? 1 : 0) +
+    (current.weightMax ? 1 : 0);
+  const isPrice = (band: BandOption) =>
+    current.priceMin === String(band.min ?? '') && current.priceMax === String(band.max ?? '');
 
   const push = useCallback(
     (next: URLSearchParams) => {
@@ -55,15 +59,31 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
     push(next);
   };
 
-  const applyPrice = (formData: FormData) => {
+  /** Bấm lại mốc đang chọn là bỏ mốc đó. */
+  const setPrice = (band: BandOption) => {
     const next = new URLSearchParams(params.toString());
-    for (const key of ['priceMin', 'priceMax']) {
-      const raw = String(formData.get(key) ?? '').replace(/\D/g, '');
-      if (raw) next.set(key, raw);
-      else next.delete(key);
+    next.delete('priceMin');
+    next.delete('priceMax');
+    if (!isPrice(band)) {
+      if (band.min !== undefined) next.set('priceMin', String(band.min));
+      if (band.max !== undefined) next.set('priceMax', String(band.max));
     }
     push(next);
   };
+
+  const pill = (label: string, count: number, on: boolean, onClick: () => void) => (
+    <button
+      key={label}
+      type="button"
+      className={`pill${on ? ' pill-on' : ''}`}
+      onClick={onClick}
+      aria-pressed={on}
+      disabled={count === 0 && !on}
+    >
+      {label}
+      <span style={{ color: 'var(--color-muted-2)', marginLeft: 5 }}>{count}</span>
+    </button>
+  );
 
   return (
     <aside className="card filters" aria-label="Bộ lọc sản phẩm">
@@ -75,18 +95,9 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
         <div className="fgroup">
           <div className="fhead">Loại sản phẩm</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {facets.categories.map((cat) => (
-              <button
-                key={cat.value}
-                type="button"
-                className={`pill${current.category === cat.value ? ' pill-on' : ''}`}
-                onClick={() => setSingle('category', cat.value)}
-                aria-pressed={current.category === cat.value}
-              >
-                {cat.label}
-                <span style={{ color: 'var(--color-muted-2)', marginLeft: 5 }}>{cat.count}</span>
-              </button>
-            ))}
+            {facets.categories.map((cat) =>
+              pill(cat.label, cat.count, current.category === cat.value, () => setSingle('category', cat.value)),
+            )}
           </div>
       </div>
 
@@ -96,10 +107,11 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
           {facets.brands.map((brand) => {
             const checked = current.brands.includes(brand.value);
             return (
-              <label className="frow" key={brand.value}>
+              <label className={`frow${brand.count === 0 && !checked ? ' frow-off' : ''}`} key={brand.value}>
                 <input
                   type="checkbox"
                   checked={checked}
+                  disabled={brand.count === 0 && !checked}
                   onChange={() => toggleMulti('brand', brand.value)}
                 />
                 <span className="box">{checked && <IconCheck size={10} color="var(--color-cream)" />}</span>
@@ -112,61 +124,27 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
       </div>
 
       <div className="fgroup">
-        <div className="fhead">Khoảng giá</div>
-        <form action={applyPrice} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <div style={{ display: 'flex', gap: 9, alignItems: 'center' }}>
-            <input
-              className="input"
-              name="priceMin"
-              inputMode="numeric"
-              defaultValue={current.priceMin}
-              placeholder="Từ"
-              aria-label="Giá thấp nhất"
-              style={{ height: 38, fontSize: 'var(--text-sm)' }}
-            />
-            <span style={{ color: 'var(--color-muted-2)' }}>–</span>
-            <input
-              className="input"
-              name="priceMax"
-              inputMode="numeric"
-              defaultValue={current.priceMax}
-              placeholder="Đến"
-              aria-label="Giá cao nhất"
-              style={{ height: 38, fontSize: 'var(--text-sm)' }}
-            />
-          </div>
-          <span className="field-hint">
-            Đang có từ {formatVnd(facets.minPriceVnd)} đến {formatVnd(facets.maxPriceVnd)}
-          </span>
-          <button type="submit" className="btn btn-alt btn-sm">
-            Lọc theo giá
-          </button>
-        </form>
+        <div className="fhead">Giá</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {facets.prices.map((band) => pill(band.label, band.count, isPrice(band), () => setPrice(band)))}
+        </div>
       </div>
 
-      <div className="fgroup">
-        <div className="fhead">Cân nặng</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {[
-            ['2500', 'Dưới 2,5 kg'],
-            ['3500', 'Dưới 3,5 kg'],
-            ['4000', 'Dưới 4,0 kg'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`pill${current.weightMax === value ? ' pill-on' : ''}`}
-              onClick={() => setSingle('weightMax', value)}
-              aria-pressed={current.weightMax === value}
-            >
-              {label}
-            </button>
-          ))}
+      {facets.weights.length > 0 && (
+        <div className="fgroup">
+          <div className="fhead">Cân nặng</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {facets.weights.map((band) =>
+              pill(band.label, band.count, current.weightMax === String(band.max), () =>
+                setSingle('weightMax', String(band.max)),
+              ),
+            )}
+          </div>
+          <p className="field-hint" style={{ paddingTop: 10 }}>
+            Chỉ gồm những cây shop đã ghi cân nặng.
+          </p>
         </div>
-        <p className="field-hint" style={{ paddingTop: 10 }}>
-          Cân từng cây bằng cân thật — người đau vai chọn đàn bằng đúng con số này.
-        </p>
-      </div>
+      )}
 
       {active > 0 && (
         <div style={{ paddingTop: 18 }}>
@@ -180,20 +158,22 @@ export function FilterSidebar({ facets }: { facets: ItemFilters }) {
           </button>
         </div>
       )}
+        <button type="button" className="btn filters-done" onClick={() => setOpen(false)}>
+          {total > 0 ? `Xem ${total} cây` : 'Đóng bộ lọc'}
+        </button>
       </div>
     </aside>
   );
 }
 
 /** Chip cho từng bộ lọc đang bật, bấm chữ X là bỏ. */
-export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
+export function ActiveFilterChips({ facets, categoryName }: { facets: ItemFilters; categoryName?: string }) {
   const router = useRouter();
   const params = useSearchParams();
 
   const labelOf = (key: string, value: string) => {
-    const source =
-      key === 'brand' ? facets.brands : facets.categories;
-    return source.find((o) => o.value === value)?.label ?? value;
+    if (key === 'category') return categoryName ?? value;
+    return facets.brands.find((o) => o.value === value)?.label ?? value;
   };
 
   const chips: { key: string; value: string; label: string }[] = [];
@@ -205,15 +185,20 @@ export function ActiveFilterChips({ facets }: { facets: ItemFilters }) {
   const priceMin = params.get('priceMin');
   const priceMax = params.get('priceMax');
   if (priceMin || priceMax) {
+    const band = PRICE_BANDS.find(
+      (b) => String(b.min ?? '') === (priceMin ?? '') && String(b.max ?? '') === (priceMax ?? ''),
+    );
     chips.push({
       key: 'price',
       value: '',
-      label: `${priceMin ? formatVnd(Number(priceMin)) : 'từ đầu'} – ${priceMax ? formatVnd(Number(priceMax)) : 'trở lên'}`,
+      label:
+        band?.label ??
+        `${priceMin ? formatVnd(Number(priceMin)) : 'từ đầu'} – ${priceMax ? formatVnd(Number(priceMax)) : 'trở lên'}`,
     });
   }
   const weightMax = params.get('weightMax');
   if (weightMax) {
-    chips.push({ key: 'weightMax', value: weightMax, label: `Dưới ${Number(weightMax) / 1000} kg` });
+    chips.push({ key: 'weightMax', value: weightMax, label: `Tối đa ${String(Number(weightMax) / 1000).replace('.', ',')} kg` });
   }
   const q = params.get('q');
   if (q) chips.push({ key: 'q', value: q, label: `Tìm: ${q}` });

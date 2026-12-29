@@ -26,18 +26,23 @@ export default function AdminOverviewPage() {
 
     (async () => {
       try {
-        // Lấy toàn bộ để đếm — kho ở quy mô này còn nhỏ.
-        // Khi kho lớn lên thì thay bằng /admin/reports (Giai đoạn 6).
-        const all = await adminApi.items(token, { size: 60, sort: 'newest' });
+        // Lấy hết các trang để đếm đủ, mỗi trang tối đa 60 cây.
+        const first = await adminApi.items(token, { size: 60, sort: 'newest' });
+        const rest = await Promise.all(
+          Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) =>
+            adminApi.items(token, { size: 60, sort: 'newest', page: i + 1 }),
+          ),
+        );
+        const all = [first, ...rest].flatMap((r) => r.content);
         const next = { ...EMPTY };
         let value = 0;
-        for (const item of all.content) {
+        for (const item of all) {
           next[item.status] += 1;
           if (item.status === 'AVAILABLE' || item.status === 'RESERVED') value += item.priceVnd;
         }
         setCounts(next);
         setStockValue(value);
-        setRecent(all.content.slice(0, 8));
+        setRecent(all.slice(0, 8));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Không tải được dữ liệu.');
       } finally {
@@ -69,7 +74,7 @@ export default function AdminOverviewPage() {
         {[
           ['Đang bán', counts.AVAILABLE, 'cây đang hiện trên web'],
           ['Đang giữ chỗ', counts.RESERVED, 'chờ khách chốt'],
-          ['Nháp chưa lên kệ', counts.DRAFT, 'khách chưa thấy'],
+          ['Bản nháp', counts.DRAFT, 'khách chưa thấy'],
           ['Giá trị hàng tồn', formatVnd(stockValue), 'tổng giá đang bán + giữ chỗ'],
         ].map(([label, value, hint]) => (
           <div className="kpi-tile" key={String(label)}>
@@ -125,7 +130,7 @@ export default function AdminOverviewPage() {
               <th className="wide-only">Hãng</th>
               <th>Giá</th>
               <th>Trạng thái</th>
-              <th className="wide-only">Lên kệ</th>
+              <th className="wide-only">Ngày đăng</th>
               <th className="wide-only" />
             </tr>
           </thead>

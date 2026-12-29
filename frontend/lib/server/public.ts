@@ -42,7 +42,14 @@ export const getRelated = unstable_cache(
 );
 
 export const getFilters = cache(
-  unstable_cache(() => withDb(itemFilters), ['filters'], { revalidate: CATALOG_SECONDS }),
+  unstable_cache(() => withDb((db) => itemFilters(db)), ['filters'], { revalidate: CATALOG_SECONDS }),
+);
+
+/** Bộ lọc của trang danh sách: số đếm theo những gì khách đang lọc. */
+export const getFacets = unstable_cache(
+  (query: ItemQuery) => withDb((db) => itemFilters(db, query)),
+  ['facets'],
+  { revalidate: CATALOG_SECONDS },
 );
 
 export const getCategories = cache(

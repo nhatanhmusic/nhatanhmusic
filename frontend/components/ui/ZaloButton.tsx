@@ -6,6 +6,8 @@ type Props = {
   href: string;
   /** Câu chép sẵn để khách dán vào khung chat. */
   message: string;
+  /** Nói trước chuyện gì sẽ xảy ra khi bấm, hiện dưới nút. */
+  hint?: string;
   className?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
@@ -17,7 +19,7 @@ type Props = {
  *
  * Là thẻ <a> thật nên JavaScript hỏng hay trình duyệt chặn chép thì vẫn mở được Zalo.
  */
-export function ZaloButton({ href, message, className = 'btn', style, children }: Props) {
+export function ZaloButton({ href, message, hint, className = 'btn', style, children }: Props) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -37,8 +39,8 @@ export function ZaloButton({ href, message, className = 'btn', style, children }
       >
         {children}
       </a>
-      <span role="status" className="field-hint" hidden={!copied}>
-        Đã chép sẵn tin nhắn. Dán vào khung chat Zalo rồi gửi cho shop.
+      <span role="status" className="field-hint" style={{ color: 'var(--color-muted)' }} hidden={!copied && !hint}>
+        {copied ? 'Đã chép sẵn tin nhắn. Dán vào khung chat Zalo rồi gửi cho shop.' : hint}
       </span>
     </>
   );

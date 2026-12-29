@@ -31,14 +31,6 @@ const GROUPS: { label: string; categories: string[]; withBrands: boolean; onlyIn
   { label: 'Phụ kiện', categories: ['phu-kien'], withBrands: false, onlyInStock: true },
 ];
 
-/** Tầm giá dùng chung. Đơn vị đồng, khớp kiểu BIGINT của API. */
-const PRICE_BANDS: { label: string; min?: number; max?: number }[] = [
-  { label: 'Dưới 5 triệu', max: 5_000_000 },
-  { label: '5 – 15 triệu', min: 5_000_000, max: 15_000_000 },
-  { label: '15 – 30 triệu', min: 15_000_000, max: 30_000_000 },
-  { label: 'Trên 30 triệu', min: 30_000_000 },
-];
-
 function danHref(params: Record<string, string | number | undefined>): string {
   const sp = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -83,19 +75,20 @@ export function buildNav(
     // Nhóm chỉ có đúng một danh mục thì lọc giá gắn kèm danh mục đó cho chính xác.
     const scope = group.categories.length === 1 ? group.categories[0] : undefined;
 
-    const quickLinks: MenuLink[] = [
-      ...PRICE_BANDS.map((band) => ({
+    const priceLinks: MenuLink[] = [
+      // Chỉ những mốc giá đang có đàn, khỏi dẫn khách tới trang trống.
+      ...(filters?.prices ?? []).map((band) => ({
         label: band.label,
         href: danHref({ category: scope, priceMin: band.min, priceMax: band.max }),
+        count: scope ? undefined : band.total,
       })),
-      { label: 'Đàn nhẹ, dưới 3,5 kg', href: danHref({ category: scope, weightMax: 3500 }) },
     ];
 
     const columns: MenuColumn[] = [];
     if (categoryLinks.length > 0) {
       columns.push({ title: 'Loại đàn', links: categoryLinks });
     }
-    columns.push({ title: 'Lọc nhanh', links: quickLinks });
+    if (priceLinks.length > 0) columns.push({ title: 'Theo giá', links: priceLinks });
 
     if (group.withBrands) {
       const brands = (filters?.brands ?? []).slice(0, 8);

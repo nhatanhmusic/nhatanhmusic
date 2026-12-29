@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ItemCard } from '@/components/catalog/ItemCard';
 import { ActiveFilterChips, FilterSidebar, SortControl } from '@/components/catalog/FilterSidebar';
 import { Pagination } from '@/components/ui/Pagination';
+import { ZaloButton } from '@/components/ui/ZaloButton';
 import { SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
 import { RichText } from '@/lib/richtext';
-import { getFilters, getItems, getSettings } from '@/lib/server/public';
+import { getCategories, getFacets, getItems, getSettings } from '@/lib/server/public';
 import { zaloUrl } from '@/lib/zalo';
 
 export const metadata: Metadata = {
@@ -16,7 +18,8 @@ export const metadata: Metadata = {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const PAGE_SIZE = 9;
+/** Chia hết cho 2 và 3 cột, để hàng cuối của trang không bị lẻ. */
+const PAGE_SIZE = 12;
 
 function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -41,37 +44,65 @@ export default async function ItemListPage({
   const sp = await searchParams;
   const page = int(sp.page) ?? 0;
 
-  const query = {
+  const filters = {
     category: one(sp.category),
     brand: many(sp.brand),
     priceMin: int(sp.priceMin),
     priceMax: int(sp.priceMax),
     weightMax: int(sp.weightMax),
-    q: one(sp.q),
-    sort: one(sp.sort) ?? 'newest',
-    page,
-    size: PAGE_SIZE,
+    q: one(sp.q)?.trim() || undefined,
   };
 
-  const [result, facets, settings] = await Promise.all([
-    getItems(query),
-    getFilters(),
+  const [result, facets, categories, settings] = await Promise.all([
+    getItems({ ...filters, sort: one(sp.sort) ?? 'newest', page, size: PAGE_SIZE }),
+    getFacets(filters),
+    getCategories(),
     getSettings(),
   ]);
   const text = settings.catalog_page;
   const zalo = zaloUrl(settings.shop_contact);
   // Shop chưa đăng cây nào: không có gì để lọc, nên không bày bộ lọc rỗng.
   const noStock = facets.categories.length === 0;
-  const nothing = noStock
-    ? { title: settings.home_sections.newest.emptyTitle, body: settings.home_sections.newest.emptyBody ?? '' }
-    : { title: text.emptyTitle, body: text.emptyBody };
 
   const items = result.content;
   const total = result.totalElements;
-  const categoryName = facets.categories.find((c) => c.value === query.category)?.label;
-  const heading = categoryName ?? text.title;
-  const firstIndex = total === 0 ? 0 : page * PAGE_SIZE + 1;
+  // Tên lấy từ danh mục chứ không từ bộ lọc: loại đang hết hàng vẫn phải hiện đúng tên.
+  const categoryName = categories.find((c) => c.slug === filters.category)?.name;
+  const heading = filters.q ? `Tìm “${filters.q}”` : (categoryName ?? text.title);
+  const narrowed =
+    filters.brand.length > 0 || [filters.priceMin, filters.priceMax, filters.weightMax].some((v) => v !== undefined);
+  const soldOut = categoryName && !filters.q && !narrowed;
+  const nothing = noStock
+    ? {
+        title: settings.home_sections.newest.emptyTitle,
+        body: settings.home_sections.newest.emptyBody ?? '',
+        ask: 'Chào shop, mình muốn hỏi mua đàn.',
+      }
+    : soldOut
+      ? {
+          title: `Shop đang hết ${categoryName.toLowerCase()}.`,
+          body: 'Nhắn Zalo để shop báo bạn khi có hàng.',
+          ask: `Chào shop, khi nào có ${categoryName.toLowerCase()} thì báo mình với.`,
+        }
+      : {
+          title: filters.q ? `Không tìm thấy “${filters.q}”.` : text.emptyTitle,
+          body:
+            filters.q && !narrowed && !categoryName
+              ? 'Thử gõ ngắn hơn, ví dụ chỉ tên hãng, hoặc nhắn Zalo để shop tìm giúp bạn.'
+              : text.emptyBody,
+          ask: filters.q
+            ? `Chào shop, mình đang tìm “${filters.q}”, shop có không?`
+            : 'Chào shop, mình tìm trên web chưa thấy cây hợp ý. Mình cần: ',
+        };
+  const firstIndex = page * PAGE_SIZE + 1;
   const lastIndex = Math.min((page + 1) * PAGE_SIZE, total);
+
+  // Link cũ trỏ tới trang không còn (đàn đã bán bớt): đưa về đầu danh sách.
+  if (total > 0 && items.length === 0) {
+    const first = new URLSearchParams();
+    for (const [key, value] of Object.entries(sp)) if (key !== 'page') many(value).forEach((v) => first.append(key, v));
+    redirect(`/dan${first.size ? `?${first}` : ''}`);
+  }
 
   return (
     <>
@@ -103,9 +134,13 @@ export default async function ItemListPage({
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <h1 style={{ fontSize: 'var(--h1-page)', fontWeight: 700 }}>{heading}</h1>
-            {!noStock && (
+            {total > 0 && (
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
-                <RichText text={text.subtitle} vars={{ count: total }} />
+                {filters.q || categoryName || narrowed ? (
+                  `${total} cây khớp`
+                ) : (
+                  <RichText text={text.subtitle} vars={{ count: total }} />
+                )}
               </p>
             )}
           </div>
@@ -124,7 +159,7 @@ export default async function ItemListPage({
       >
         {!noStock && (
           <Suspense fallback={<div className="card skeleton filters-skeleton" />}>
-            <FilterSidebar facets={facets} />
+            <FilterSidebar facets={facets} total={total} />
           </Suspense>
         )}
 
@@ -132,15 +167,19 @@ export default async function ItemListPage({
           {!noStock && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <Suspense fallback={null}>
-                <ActiveFilterChips facets={facets} />
+                <ActiveFilterChips facets={facets} categoryName={categoryName} />
               </Suspense>
               <div style={{ flexGrow: 1 }} />
-              <span style={{ fontSize: 13.5, color: 'var(--color-muted)' }}>
-                {total === 0 ? 'Không có cây nào' : `${firstIndex}–${lastIndex} trong ${total} cây`}
-              </span>
-              <Suspense fallback={null}>
-                <SortControl />
-              </Suspense>
+              {total > 0 && (
+                <>
+                  <span style={{ fontSize: 13.5, color: 'var(--color-muted)' }}>
+                    {`${firstIndex}–${lastIndex} trong ${total} cây`}
+                  </span>
+                  <Suspense fallback={null}>
+                    <SortControl />
+                  </Suspense>
+                </>
+              )}
             </div>
           )}
 
@@ -152,13 +191,13 @@ export default async function ItemListPage({
               </span>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                 {zalo && (
-                  <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn btn-brass btn-sm">
+                  <ZaloButton href={zalo} message={nothing.ask} className="btn btn-brass btn-sm">
                     Nhắn Zalo cho shop
-                  </a>
+                  </ZaloButton>
                 )}
                 {!noStock && (
                   <Link href="/dan" className="btn btn-alt btn-sm">
-                    Xóa hết bộ lọc
+                    Xem tất cả đàn đang có
                   </Link>
                 )}
               </div>

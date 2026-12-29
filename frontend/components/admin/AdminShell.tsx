@@ -6,7 +6,7 @@ import { clearSession, useSession } from '@/lib/session';
 
 const NAV = [
   { href: '/admin', label: 'Tổng quan', exact: true },
-  { href: '/admin/dan', label: 'Kho đàn & gear' },
+  { href: '/admin/dan', label: 'Kho đàn' },
   { href: '/admin/danh-muc', label: 'Hãng & danh mục' },
   { href: '/admin/noi-dung', label: 'Nội dung web' },
   { href: '/admin/tai-khoan', label: 'Đổi mật khẩu' },

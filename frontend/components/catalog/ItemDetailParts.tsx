@@ -1,7 +1,5 @@
-import Link from 'next/link';
 import { ZaloButton } from '@/components/ui/ZaloButton';
 import {
-  IconArrowRight,
   IconCamera,
   IconChat,
   IconCheck,
@@ -41,7 +39,7 @@ export function ItemFactsBar({ item }: { item: ItemDetail }) {
 
   return (
     <div
-      className="card"
+      className="card facts-bar"
       style={{
         padding: '16px 20px',
         display: 'flex',
@@ -195,6 +193,7 @@ export function BuyBox({
             <ZaloButton
               href={zalo}
               message={`Chào shop, mình muốn ${reserved ? 'hỏi' : 'mua'} cây ${itemRef}`}
+              hint="Bấm là mở Zalo của shop. Tin nhắn về cây này được chép sẵn, bạn chỉ cần dán rồi gửi."
               className="btn btn-brass"
               style={{ minHeight: 'var(--control-h-lg)' }}
             >
@@ -384,13 +383,5 @@ export function SpecTable({ item }: { item: ItemDetail }) {
         ))}
       </tbody>
     </table>
-  );
-}
-
-export function RelatedLink() {
-  return (
-    <Link href="/dan" className="btn btn-alt btn-sm">
-      Xem tất cả đàn đang có <IconArrowRight size={15} color="var(--color-green)" />
-    </Link>
   );
 }

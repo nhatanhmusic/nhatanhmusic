@@ -113,7 +113,7 @@ export function InspectionForm({ item, onSaved }: { item: ItemDetail; onSaved: (
           <p className="field-hint" style={{ paddingTop: 4 }}>
             {item.inspection
               ? `Đang có phiếu: đạt ${item.inspection.passedCount}/${item.inspection.totalCount} điểm, kiểm ngày ${formatDate(item.inspection.checkedAt)}.`
-              : 'Cây này chưa có phiếu. Trang khách sẽ thiếu hẳn khối kiểm tra 32 điểm.'}
+              : 'Không bắt buộc. Có phiếu thì trang khách hiện thêm phần kết quả kiểm tra.'}
           </p>
         </div>
         <button type="button" className="btn btn-alt btn-sm" onClick={() => setOpen(!open)}>

@@ -1,3 +1,5 @@
+import type { Band } from './bands';
+
 // Kiểu dữ liệu dùng chung cho phần đọc database (lib/server) và giao diện.
 
 export type ItemStatus = 'DRAFT' | 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'RETURNED';
@@ -7,7 +9,7 @@ export type UserRole = 'CUSTOMER' | 'STAFF' | 'ADMIN';
 export const STATUS_LABEL: Record<ItemStatus, string> = {
   DRAFT: 'Nháp',
   AVAILABLE: 'Đang bán',
-  RESERVED: 'Đã giữ',
+  RESERVED: 'Đang giữ chỗ',
   SOLD: 'Đã bán',
   RETURNED: 'Đã trả lại',
 };
@@ -21,7 +23,7 @@ export const NEXT_STATUSES: Record<ItemStatus, readonly ItemStatus[]> = {
   DRAFT: ['AVAILABLE'],
   AVAILABLE: ['DRAFT', 'RESERVED', 'SOLD'],
   RESERVED: ['AVAILABLE', 'SOLD'],
-  SOLD: ['RETURNED'],
+  SOLD: ['AVAILABLE'],
   RETURNED: ['AVAILABLE'],
 };
 
@@ -100,11 +102,17 @@ export interface FacetOption {
   count: number;
 }
 
+/** Một mốc giá hoặc cân nặng. `total` là số cây cả shop, `count` là số cây khớp các bộ lọc khác đang bật. */
+export interface BandOption extends Band {
+  count: number;
+  total: number;
+}
+
 export interface ItemFilters {
   categories: FacetOption[];
   brands: FacetOption[];
-  minPriceVnd: number;
-  maxPriceVnd: number;
+  prices: BandOption[];
+  weights: BandOption[];
 }
 
 export interface PageResponse<T> {

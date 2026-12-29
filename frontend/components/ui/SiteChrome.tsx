@@ -4,7 +4,7 @@ import { buildNav } from '@/lib/nav';
 import { RichText } from '@/lib/richtext';
 import { getCategories, getFilters, getSettings } from '@/lib/server/public';
 import { SHOP } from '@/lib/shop';
-import { zaloUrl } from '@/lib/zalo';
+import { telUrl, zaloUrl } from '@/lib/zalo';
 import {
   IconArrowRight,
   IconCheck,
@@ -16,6 +16,7 @@ import {
 /** Thanh tiện ích trên cùng — design/screens/trang-chu.html */
 export async function UtilityBar() {
   const { shop_contact: shop } = await getSettings();
+  const tel = telUrl(shop);
 
   return (
     <div className="utility-bar">
@@ -30,7 +31,11 @@ export async function UtilityBar() {
           <span className="utility-name">{SHOP.name}</span>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-          <span>Hotline &amp; Zalo: {shop.phone}</span>
+          {tel ? (
+            <a href={tel}>Hotline &amp; Zalo: {shop.phone}</a>
+          ) : (
+            <span>Hotline &amp; Zalo: {shop.phone}</span>
+          )}
           <span style={{ opacity: 0.35 }}>/</span>
           <span>{shop.hours}</span>
         </div>
@@ -62,7 +67,7 @@ export async function SiteHeader({ activeNav }: { activeNav?: string }) {
         <nav className="site-nav" aria-label="Điều hướng chính">
           {nav.map((item) =>
             item.columns ? (
-              /* Mở bằng cả rê chuột lẫn phím Tab — :hover và :focus-within trong
+              /* Mở bằng cả rê chuột lẫn phím Tab — :hover và :focus-visible trong
                  globals.css, không cần JavaScript nên menu chạy ngay khi tải trang. */
               <div className="navitem" key={item.label}>
                 <Link
@@ -168,6 +173,7 @@ export async function TrustStrip() {
 
 export async function SiteFooter() {
   const { shop_contact: shop, footer } = await getSettings();
+  const tel = telUrl(shop);
   const columns = footer.columns ?? [];
 
   return (
@@ -184,7 +190,7 @@ export async function SiteFooter() {
             <br />
             {shop.address}
             <br />
-            {shop.hours} · Hotline {shop.phone}
+            {shop.hours} · Hotline {tel ? <a href={tel}>{shop.phone}</a> : shop.phone}
           </p>
         </div>
 

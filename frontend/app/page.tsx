@@ -9,6 +9,7 @@ import {
   UtilityBar,
 } from '@/components/ui/SiteChrome';
 import { RichBlock, RichText, fill } from '@/lib/richtext';
+import { formatVnd } from '@/lib/format';
 import { getFilters, getItems, getSettings } from '@/lib/server/public';
 import { zaloUrl } from '@/lib/zalo';
 
@@ -128,6 +129,15 @@ export default async function HomePage() {
                 style={latest ? undefined : { objectFit: 'contain', padding: 40 }}
               />
             </div>
+            {latest && (
+              <Link href={`/dan/${latest.slug}`} className="hero-item">
+                <span>
+                  <i>{latest.title}</i>
+                  <b>{formatVnd(latest.priceVnd)}</b>
+                  <IconArrowRight size={15} />
+                </span>
+              </Link>
+            )}
             {latest && hero.photoBadge && (
               <div
                 style={{
@@ -165,9 +175,6 @@ export default async function HomePage() {
             }}
           >
             <h2 style={{ fontSize: 'var(--h3)', fontWeight: 600 }}>{sec.brands.title}</h2>
-            <Link href="/dan" style={{ fontSize: 'var(--text-base)', fontWeight: 600 }}>
-              {fill(sec.brands.linkLabel ?? '', { count: brands.length })} <IconArrowRight size={14} />
-            </Link>
           </div>
           <div
             style={{
@@ -209,7 +216,16 @@ export default async function HomePage() {
           linkLabel={fill(sec.newest.linkLabel ?? '', { count: newest.totalElements })}
         />
         {newest.content.length > 0 ? (
-          <ItemGrid items={newest.content} columns={4} />
+          <>
+            <ItemGrid items={newest.content} columns={4} />
+            {newest.totalElements > newest.content.length && (
+              <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 28 }}>
+                <Link href="/dan" className="btn btn-alt">
+                  Xem tất cả {newest.totalElements} cây <IconArrowRight />
+                </Link>
+              </div>
+            )}
+          </>
         ) : (
           <div className="empty">
             <b>{sec.newest.emptyTitle}</b>

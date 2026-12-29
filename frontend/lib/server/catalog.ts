@@ -10,6 +10,7 @@ import {
   type PageResponse,
   type PhotoKind,
 } from '@/lib/types';
+import { PRICE_BANDS, WEIGHT_BANDS, type Band } from '@/lib/bands';
 import type { Db } from './db';
 import { mediaUrl } from './media';
 
@@ -90,9 +91,9 @@ const SORTS: Record<string, string> = {
   newest: 'i.published_at desc, i.id desc',
 };
 
-export async function searchItems(db: Db, query: ItemQuery): Promise<PageResponse<ItemCard>> {
+/** Điều kiện SQL của một bộ lọc, giá trị nối tiếp vào `values`. */
+function conditions(query: ItemQuery, values: unknown[]): string[] {
   const where = ['i.deleted_at is null'];
-  const values: unknown[] = [];
   const add = (condition: string, value: unknown) => {
     values.push(value);
     where.push(condition.replaceAll('?', `$${values.length}`));
@@ -104,13 +105,20 @@ export async function searchItems(db: Db, query: ItemQuery): Promise<PageRespons
   if (query.priceMin !== undefined) add('i.price_vnd >= ?::bigint', query.priceMin);
   if (query.priceMax !== undefined) add('i.price_vnd <= ?::bigint', query.priceMax);
   if (query.weightMax !== undefined) add('i.weight_grams <= ?::bigint', query.weightMax);
-  const keyword = query.q?.trim();
-  if (keyword) {
+  // Từng chữ phải có mặt, không cần đúng thứ tự: gõ "sqoe trắng" vẫn ra "SQOE SEST200 trắng".
+  for (const word of (query.q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8)) {
     add(
-      `lower(concat_ws(e'\\n', i.title, i.sku, i.serial_no, m.name)) like ?`,
-      `%${keyword.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`,
+      `lower(concat_ws(e'\\n', i.title, i.sku, i.serial_no, m.name, b.name, c.name)) like ?`,
+      `%${word.replace(/[\\%_]/g, '\\$&')}%`,
     );
   }
+
+  return where;
+}
+
+export async function searchItems(db: Db, query: ItemQuery): Promise<PageResponse<ItemCard>> {
+  const values: unknown[] = [];
+  const where = conditions(query, values);
 
   const size = Math.min(Math.max(Math.trunc(query.size ?? 12) || 1, 1), 60);
   const page = Math.min(Math.max(Math.trunc(query.page ?? 0) || 0, 0), 100_000);
@@ -234,27 +242,51 @@ export async function relatedItems(db: Db, itemId: number, limit: number): Promi
   return rows.map(toCard);
 }
 
-/** Số cây đang bán theo từng nhóm, cho bộ lọc và menu. */
-export async function itemFilters(db: Db): Promise<ItemFilters> {
+/**
+ * Số cây đang bán theo từng nhóm, cho bộ lọc và menu. Mỗi nhóm đếm theo các bộ lọc
+ * KHÁC đang bật, để con số bên cạnh đúng bằng số cây khách thấy sau khi bấm.
+ */
+export async function itemFilters(db: Db, query: ItemQuery = {}): Promise<ItemFilters> {
   const ON_SALE = `${FROM} where i.deleted_at is null and i.status = 'AVAILABLE'`;
   type Facet = { value: string; label: string; count: number };
 
-  const { rows: categories } = await db.query<Facet>(
-    `select c.slug as value, c.name as label, count(*) as count ${ON_SALE} group by c.slug, c.name order by c.name`,
-  );
-  const { rows: brands } = await db.query<Facet>(
-    `select b.slug as value, b.name as label, count(*) as count ${ON_SALE} and b.id is not null
-      group by b.slug, b.name order by b.name`,
-  );
-  const { rows: range } = await db.query<{ min: number; max: number }>(
-    `select coalesce(min(i.price_vnd), 0) as min, coalesce(max(i.price_vnd), 0) as max ${ON_SALE}`,
-  );
+  const facet = async (table: 'c' | 'b', skip: 'category' | 'brand') => {
+    const values: unknown[] = [];
+    const match = conditions({ ...query, [skip]: undefined }, values).join(' and ');
+    const { rows } = await db.query<Facet>(
+      `select ${table}.slug as value, ${table}.name as label, count(*) filter (where ${match}) as count
+         ${ON_SALE} and ${table}.id is not null
+        group by ${table}.slug, ${table}.name order by ${table}.name`,
+      values,
+    );
+    return rows;
+  };
+
+  const bands = async (column: string, list: Band[], skip: Partial<ItemQuery>) => {
+    const values: unknown[] = [];
+    const match = conditions({ ...query, ...skip }, values).join(' and ');
+    // Mốc là hằng số trong code nên ghép thẳng vào câu SQL.
+    const cells = list.flatMap(({ min, max }, i) => {
+      const inside = [min !== undefined && `${column} >= ${min}`, max !== undefined && `${column} <= ${max}`]
+        .filter(Boolean)
+        .join(' and ');
+      return [`count(*) filter (where ${inside}) as t${i}`, `count(*) filter (where ${inside} and ${match}) as c${i}`];
+    });
+    const { rows } = await db.query<Record<string, number>>(`select ${cells.join(', ')} ${ON_SALE}`, values);
+    return list.map((band, i) => ({ ...band, total: rows[0][`t${i}`], count: rows[0][`c${i}`] }));
+  };
+
+  const categories = await facet('c', 'category');
+  const brands = await facet('b', 'brand');
+  const prices = await bands('i.price_vnd', PRICE_BANDS, { priceMin: undefined, priceMax: undefined });
+  const weights = await bands('i.weight_grams', WEIGHT_BANDS, { weightMax: undefined });
 
   return {
     categories,
     brands,
-    minPriceVnd: range[0].min,
-    maxPriceVnd: range[0].max,
+    prices: prices.filter((b) => b.total > 0),
+    // Mốc sau không thêm được cây nào so với mốc trước thì thừa.
+    weights: weights.filter((b, i) => b.total > (weights[i - 1]?.total ?? 0)),
   };
 }
 
