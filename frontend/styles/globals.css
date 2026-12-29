@@ -433,6 +433,12 @@ img { max-width: 100%; }
   flex-wrap: wrap;
 }
 
+/* Một hai mục thì gom vào giữa, không dạt ra hai mép. */
+.trust-strip .container:not(:has(.trust:nth-child(3))) {
+  justify-content: center;
+  column-gap: 56px;
+}
+
 .trust {
   display: flex;
   align-items: center;
