@@ -30,6 +30,9 @@ h1, h2, h3, h4 {
   line-height: var(--leading-head);
 }
 
+/* Chia đều các dòng, tránh một chữ rơi lẻ ở dòng cuối. */
+h1, h2 { text-wrap: balance; }
+
 p { margin: 0; }
 
 a {

@@ -1,6 +1,21 @@
 import type { Metadata } from 'next';
+import { Be_Vietnam_Pro, Source_Serif_4 } from 'next/font/google';
 import { SHOP } from '@/lib/shop';
 import '@/styles/globals.css';
+
+// Tải lúc build rồi phục vụ từ chính web, khách không phải gọi sang Google.
+const display = Source_Serif_4({
+  subsets: ['latin', 'vietnamese'],
+  axes: ['opsz'],
+  display: 'swap',
+  variable: '--font-source-serif',
+});
+const body = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-be-vietnam',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SHOP.siteUrl),
@@ -20,7 +35,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={`${display.variable} ${body.variable}`}>
       <body>{children}</body>
     </html>
   );

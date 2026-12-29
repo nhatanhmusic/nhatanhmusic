@@ -2,8 +2,6 @@
    Lấy từ logo. Đặt file này vào frontend/styles/tokens.css và import ở layout gốc.
    Mọi màu, cỡ chữ, khoảng cách trong giao diện đều lấy từ đây, không hard-code. */
 
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bitter:wght@500;600;700&display=swap');
-
 :root {
   /* ── Màu thương hiệu ───────────────────────────── */
   --color-green:        #1F3D2B;  /* xanh rêu logo — nút chính, tiêu đề, viền nhấn */
@@ -41,8 +39,9 @@
   --chart-4: #B33A28;  /* phụ kiện, cảnh báo */
 
   /* ── Chữ ───────────────────────────────────────── */
-  --font-display: 'Bitter', Georgia, serif;          /* tiêu đề, số tiền */
-  --font-body:    'Be Vietnam Pro', system-ui, sans-serif;
+  /* Hai font nạp ở app/layout.tsx. */
+  --font-display: var(--font-source-serif), Georgia, serif;   /* tiêu đề, số tiền */
+  --font-body:    var(--font-be-vietnam), system-ui, sans-serif;
 
   --text-xs:   11.5px;   /* nhãn viết hoa, chú thích */
   --text-sm:   13px;
