@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { IconArrowRight } from '@/components/ui/Icons';
 import { ApiRequestError, authApi } from '@/lib/api';
 import { STAFF_ROLES, saveSession } from '@/lib/session';
 import type { UserRole } from '@/lib/types';
@@ -10,15 +11,14 @@ import type { UserRole } from '@/lib/types';
 /**
  * Chỉ dành cho chủ shop và nhân viên. Khách xem đàn rồi nhắn Zalo, không có tài khoản.
  */
-export function LoginForm() {
+export function LoginForm({ next, expired }: { next: string | null; expired: boolean }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const next = params.get('next');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(
-    params.get('expired') ? 'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.' : null,
+    expired ? 'Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.' : null,
   );
   const [busy, setBusy] = useState(false);
 
@@ -50,26 +50,17 @@ export function LoginForm() {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="card"
-      style={{
-        padding: 32,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 18,
-        width: 420,
-        maxWidth: '100%',
-      }}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 700 }}>Khu vực dành cho admin</h1>
-        <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
-          Chỉ chủ shop đăng nhập ở đây. Khách xem đàn không cần tài khoản.
-        </p>
+    <form onSubmit={submit} className="admin-login-form">
+      <div>
+        <h1>Khu vực dành cho admin</h1>
+        <p>Đăng nhập để đăng đàn và sửa nội dung web.</p>
       </div>
 
-      {error && <div className="notice">{error}</div>}
+      {error && (
+        <div className="notice" role="alert">
+          {error}
+        </div>
+      )}
 
       <label className="field">
         <span className="field-label">Email</span>
@@ -79,30 +70,42 @@ export function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="username"
-          placeholder="ban@email.com"
           required
         />
       </label>
 
-      <label className="field">
-        <span className="field-label">Mật khẩu</span>
-        <input
-          className="input"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-      </label>
+      <div className="field">
+        <label className="field-label" htmlFor="login-password">
+          Mật khẩu
+        </label>
+        <div className="admin-login-password">
+          <input
+            id="login-password"
+            className="input"
+            type={shown ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+          />
+          <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
+            {shown ? 'Ẩn' : 'Hiện'}
+          </button>
+        </div>
+      </div>
 
       <button className="btn" type="submit" disabled={busy}>
         {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </button>
 
-      <Link href="/" className="btn btn-alt">
-        Tôi là khách, xem đàn
-      </Link>
+      <p className="admin-login-guest">
+        Khách xem đàn không cần tài khoản.
+        <Link href="/dan">
+          Xem đàn <IconArrowRight size={15} />
+        </Link>
+      </p>
     </form>
   );
 }

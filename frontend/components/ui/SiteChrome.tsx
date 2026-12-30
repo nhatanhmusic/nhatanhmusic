@@ -217,8 +217,9 @@ export async function SiteFooter() {
             © {new Date().getFullYear()} {SHOP.name}
           </span>
           <span>{shop.businessInfo}</span>
-          <Link href="/admin" rel="nofollow">
-            Dành cho admin
+          {/* Đã đăng nhập rồi thì vào thẳng trang quản trị, chưa thì /admin tự chuyển sang trang đăng nhập. */}
+          <Link href="/admin" rel="nofollow" className="footer-admin">
+            Đăng nhập dành cho admin
           </Link>
         </div>
       </div>

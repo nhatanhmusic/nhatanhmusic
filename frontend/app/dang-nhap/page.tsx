@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { SHOP } from '@/lib/shop';
 
@@ -8,15 +7,23 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+type Props = { searchParams: Promise<{ next?: string | string[]; expired?: string | string[] }> };
+
 /** Không dùng đầu trang và chân trang của shop, để không ai nhầm đây là trang cho khách. */
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: Props) {
+  const { next, expired } = await searchParams;
+
   return (
     <main className="admin-login">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/assets/logo-round.png" alt={SHOP.name} style={{ width: 88, height: 88 }} />
-      <Suspense fallback={<div className="card skeleton" style={{ width: 420, maxWidth: '100%', height: 420 }} />}>
-        <LoginForm />
-      </Suspense>
+      <img className="admin-login-photo" src="/assets/dang-nhap.webp" alt="" width={1400} height={1400} fetchPriority="high" />
+      <div className="admin-login-side">
+        <div className="admin-login-box">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="admin-login-logo" src="/assets/logo-chu.png" alt={SHOP.name} width={600} height={203} />
+          <LoginForm next={typeof next === 'string' ? next : null} expired={Boolean(expired)} />
+        </div>
+      </div>
     </main>
   );
 }
