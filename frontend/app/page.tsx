@@ -30,6 +30,8 @@ export default async function HomePage() {
   const sec = settings.home_sections;
   const zalo = zaloUrl(settings.shop_contact);
   // Ảnh lớn đầu trang là cây mới nhất đã có ảnh thật. Chưa có thì để logo, không bày khung trống.
+  // Ô tự đếm mà kho đang trống thì ẩn, khỏi khoe "0 mẫu đàn".
+  const stats = hero.stats.filter((s) => newest.totalElements > 0 || !s.value.includes('{count}'));
   const latest = newest.content.find((item) => isRealPhoto(item.mainPhotoUrl));
   // Đánh giá còn chữ mẫu trong [ngoặc vuông] thì chưa phải của khách thật.
   const reviews = settings.reviews.filter((r) => !/\[[^\]]*\](?!\()/.test(`${r.body} ${r.name} ${r.meta}`));
@@ -86,7 +88,7 @@ export default async function HomePage() {
               )}
             </div>
 
-            {hero.stats.length > 0 && (
+            {stats.length > 0 && (
               <div
                 style={{
                   display: 'flex',
@@ -98,7 +100,7 @@ export default async function HomePage() {
                   flexWrap: 'wrap',
                 }}
               >
-                {hero.stats.map((stat, i) => (
+                {stats.map((stat, i) => (
                   <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span
                       style={{
@@ -108,7 +110,7 @@ export default async function HomePage() {
                         color: 'var(--color-green)',
                       }}
                     >
-                      {stat.value}
+                      {fill(stat.value, { count: newest.totalElements })}
                     </span>
                     <span style={{ fontSize: 12.5, color: 'var(--color-muted)' }}>{stat.label}</span>
                   </div>

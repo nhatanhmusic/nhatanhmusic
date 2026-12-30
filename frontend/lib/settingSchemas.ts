@@ -71,7 +71,7 @@ export const SCHEMAS: Record<string, SettingSchema> = {
         label: 'Ba con số',
         titleKey: 'label',
         fields: [
-          { kind: 'text', key: 'value', label: 'Con số' },
+          { kind: 'text', key: 'value', label: 'Con số', hint: '{count} = số mẫu đàn đang bán, web tự đếm' },
           { kind: 'text', key: 'label', label: 'Chú thích' },
         ],
       },
