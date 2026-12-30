@@ -163,6 +163,12 @@ img { max-width: 100%; }
 
 .utility-bar b { color: var(--color-cream); }
 .utility-bar a { color: inherit; }
+.utility-info { display: flex; align-items: center; gap: 18px; }
+.utility-hours::before { content: '/'; margin-right: 18px; opacity: .35; }
+.utility-bar .utility-admin { position: relative; padding: 5px 12px; border: 1px solid var(--color-green-light); border-radius: var(--radius); color: var(--color-cream); font-weight: 600; white-space: nowrap; }
+.utility-bar .utility-admin:hover { border-color: #d4b784; color: #d4b784; }
+/* Ô nhỏ cho gọn thanh trên cùng, vùng bấm thì rộng hơn để ngón tay chạm trúng. */
+.utility-admin::after { content: ''; position: absolute; inset: -8px -6px; }
 
 .site-header {
   background: var(--color-cream);
@@ -1200,7 +1206,8 @@ button.photo-cover { cursor: pointer; }
   .grid-4, .grid-3, .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .site-footer .footer-grid { gap: var(--sp-8) var(--sp-5); }
   .site-footer .footer-col:first-child, .site-footer .footer-col:last-child:nth-child(even) { grid-column: 1 / -1; }
-  .utility-name { display: none; }
+  .utility-name, .utility-hours { display: none; }
+  .utility-info { flex-grow: 1; justify-content: space-between; }
   .trust-strip .trust { align-items: flex-start; font-size: 12.5px; line-height: 1.4; }
   .trust-strip .trust svg { margin-top: 1px; }
   .hero-photo { height: 300px; }

@@ -30,14 +30,16 @@ export async function UtilityBar() {
         ) : (
           <span className="utility-name">{SHOP.name}</span>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+        <div className="utility-info">
           {tel ? (
             <a href={tel}>Hotline &amp; Zalo: {shop.phone}</a>
           ) : (
             <span>Hotline &amp; Zalo: {shop.phone}</span>
           )}
-          <span style={{ opacity: 0.35 }}>/</span>
-          <span>{shop.hours}</span>
+          <span className="utility-hours">{shop.hours}</span>
+          <Link href="/admin" rel="nofollow" className="utility-admin">
+            Đăng nhập admin
+          </Link>
         </div>
       </div>
     </div>
