@@ -72,10 +72,12 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
     sku: card?.sku ?? '',
     compareAtPrice: card?.compareAtPriceVnd ? String(card.compareAtPriceVnd) : '',
     acceptsOffers: card?.acceptsOffers ?? false,
+    quantity: String(card?.quantity ?? 1),
   });
   const [photos, setPhotos] = useState<PickedPhoto[]>(() => fromSaved(existing?.photos ?? []));
 
   const busy = progress !== null;
+  const quantity = numberOrNull(form.quantity) ?? 0;
   const oldPrice = numberOrNull(form.compareAtPrice);
   const off = discountPercent(numberOrNull(form.price) ?? 0, oldPrice);
   /** Cây đã có thông số thì mở sẵn, khỏi tưởng là bị mất. */
@@ -135,6 +137,7 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
     madeIn: form.madeIn.trim() || null,
     compareAtPriceVnd: numberOrNull(form.compareAtPrice),
     acceptsOffers: form.acceptsOffers,
+    quantity,
     photos: list
       .filter((p) => p.key)
       .map((p, i) => ({
@@ -160,6 +163,7 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
       ...(oldPrice !== null && oldPrice <= (numberOrNull(form.price) ?? 0)
         ? { compareAtPriceVnd: 'Giá cũ phải cao hơn giá bán. Không giảm giá thì để trống.' }
         : {}),
+      ...(quantity >= 1 && quantity <= 9999 ? {} : { quantity: 'Nhập số lượng, ít nhất là 1.' }),
     };
   }
 
@@ -357,6 +361,24 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
           </label>
         </div>
 
+        <label className="field">
+          <span className="field-label">Số lượng</span>
+          <input
+            className="input"
+            style={{ maxWidth: 160 }}
+            inputMode="numeric"
+            value={form.quantity}
+            onChange={(e) => set('quantity', e.target.value)}
+          />
+          {fieldError('quantity') || (
+            <span className="field-hint">
+              {quantity > 1
+                ? `Khách sẽ thấy: Còn ${quantity} cây`
+                : 'Cùng một mẫu có nhiều cây thì ghi số cây, khỏi đăng nhiều lần.'}
+            </span>
+          )}
+        </label>
+
         <div className="field">
           <span className="field-label">Mô tả</span>
           <RichTextarea
@@ -431,6 +453,9 @@ export function ItemForm({ existing, onSaved }: { existing?: ItemDetail; onSaved
                 maxLength={120}
                 onChange={(e) => set('serialNo', e.target.value)}
               />
+              {quantity > 1 && (
+                <span className="field-hint">Từ 2 cây trở lên, web không hiện serial vì mỗi cây một số.</span>
+              )}
             </label>
             <label className="field">
               <span className="field-label">Mã sản phẩm</span>

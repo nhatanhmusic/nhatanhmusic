@@ -159,7 +159,7 @@ export function FilterSidebar({ facets, total }: { facets: ItemFilters; total: n
         </div>
       )}
         <button type="button" className="btn filters-done" onClick={() => setOpen(false)}>
-          {total > 0 ? `Xem ${total} cây` : 'Đóng bộ lọc'}
+          {total > 0 ? `Xem ${total} mẫu` : 'Đóng bộ lọc'}
         </button>
       </div>
     </aside>

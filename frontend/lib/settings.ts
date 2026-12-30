@@ -168,7 +168,7 @@ const FALLBACK: SiteSettings = {
   },
   catalog_page: {
     title: 'Đàn đang có sẵn',
-    subtitle: '{count} cây',
+    subtitle: '{count} mẫu',
     emptyTitle: 'Chưa có cây nào khớp.',
     emptyBody: '',
   },

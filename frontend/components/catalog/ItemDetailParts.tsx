@@ -22,6 +22,9 @@ import { SHOP } from '@/lib/shop';
 import { telUrl, zaloUrl } from '@/lib/zalo';
 import { type InspectionView, type ItemDetail } from '@/lib/types';
 
+/** Còn nhiều cây thì mỗi cây một serial, không hứa số nào với khách. */
+export const shownSerial = ({ card, serialNo }: ItemDetail) => (card.quantity > 1 ? null : serialNo);
+
 /** Chỉ những thông tin chủ shop đã nhập. */
 function ownFacts({ card }: ItemDetail): [string, string][] {
   const weight = formatWeight(card.weightGrams);
@@ -169,6 +172,10 @@ export function BuyBox({
           <RichText text={text.availableLine} vars={vars} />
         </div>
       ) : null}
+
+      {card.status === 'AVAILABLE' && card.quantity > 1 && (
+        <div style={{ fontSize: 'var(--text-base)', fontWeight: 600, marginTop: -8 }}>Còn {card.quantity} cây</div>
+      )}
 
       {item.inspection && (
         <div
@@ -362,12 +369,13 @@ export function InspectionChecklist({
 }
 
 export function SpecTable({ item }: { item: ItemDetail }) {
+  const serial = shownSerial(item);
   const rows: [string, string][] = [
     ...(item.modelName !== item.card.title ? ([['Model', item.modelName]] as [string, string][]) : []),
     ...(item.card.brandName ? ([['Hãng', item.card.brandName]] as [string, string][]) : []),
     ['Loại', item.card.categoryName],
     ['Mã sản phẩm', item.card.sku],
-    ...(item.serialNo ? ([['Số serial', item.serialNo]] as [string, string][]) : []),
+    ...(serial ? ([['Số serial', serial]] as [string, string][]) : []),
     ...ownFacts(item),
     ...Object.entries(item.specs),
   ];

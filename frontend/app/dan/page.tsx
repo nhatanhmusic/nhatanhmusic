@@ -137,7 +137,7 @@ export default async function ItemListPage({
             {total > 0 && (
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--color-muted)' }}>
                 {filters.q || categoryName || narrowed ? (
-                  `${total} cây khớp`
+                  `${total} mẫu khớp`
                 ) : (
                   <RichText text={text.subtitle} vars={{ count: total }} />
                 )}
@@ -173,7 +173,7 @@ export default async function ItemListPage({
               {total > 0 && (
                 <>
                   <span style={{ fontSize: 13.5, color: 'var(--color-muted)' }}>
-                    {`${firstIndex}–${lastIndex} trong ${total} cây`}
+                    {`${firstIndex}–${lastIndex} trong ${total} mẫu`}
                   </span>
                   <Suspense fallback={null}>
                     <SortControl />

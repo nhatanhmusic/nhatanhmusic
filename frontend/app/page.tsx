@@ -221,7 +221,7 @@ export default async function HomePage() {
             {newest.totalElements > newest.content.length && (
               <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 28 }}>
                 <Link href="/dan" className="btn btn-alt">
-                  Xem tất cả {newest.totalElements} cây <IconArrowRight />
+                  Xem tất cả {newest.totalElements} mẫu <IconArrowRight />
                 </Link>
               </div>
             )}

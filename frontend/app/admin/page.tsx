@@ -37,8 +37,8 @@ export default function AdminOverviewPage() {
         const next = { ...EMPTY };
         let value = 0;
         for (const item of all) {
-          next[item.status] += 1;
-          if (item.status === 'AVAILABLE' || item.status === 'RESERVED') value += item.priceVnd;
+          next[item.status] += item.quantity;
+          if (item.status === 'AVAILABLE' || item.status === 'RESERVED') value += item.priceVnd * item.quantity;
         }
         setCounts(next);
         setStockValue(value);

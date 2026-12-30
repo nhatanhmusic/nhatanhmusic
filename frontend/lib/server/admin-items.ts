@@ -50,6 +50,7 @@ function readItem(body: unknown) {
     madeIn: r.text('madeIn'),
     priceVnd: r.requiredInteger('priceVnd', 0, 'Nhập giá bán.', 'Giá không được âm.'),
     compareAtPriceVnd: r.integer('compareAtPriceVnd', 0, 'Giá so sánh không được âm.'),
+    quantity: r.integer('quantity', 1, 'Số lượng phải từ 1 đến 9999.', 9999),
     status: r.oneOf('status', STATUSES, 'Chọn trạng thái.'),
     acceptsOffers: r.boolean('acceptsOffers'),
     photos: r.list('photos').map((p) => ({
@@ -87,10 +88,10 @@ export async function saveItem(id: number | null, body: unknown): Promise<ItemDe
       modelId, sku, input.serialNo, input.title, slug, input.summary,
       'NEW', input.weightGrams, input.yearMade, input.madeIn, input.priceVnd,
       input.compareAtPriceVnd, 'NEW_STOCK', input.acceptsOffers,
-      state.status, state.published_at, state.sold_at,
+      state.status, state.published_at, state.sold_at, input.quantity ?? current?.quantity ?? 1,
     ];
     const columns = `product_model_id, sku, serial_no, title, slug, summary, condition_grade, weight_grams,
-      year_made, made_in, price_vnd, compare_at_price_vnd, source, accepts_offers, status, published_at, sold_at`;
+      year_made, made_in, price_vnd, compare_at_price_vnd, source, accepts_offers, status, published_at, sold_at, quantity`;
     const params = values.map((_, i) => `$${i + 1}`).join(', ');
 
     const { rows } =
@@ -107,8 +108,8 @@ export async function saveItem(id: number | null, body: unknown): Promise<ItemDe
 }
 
 async function lockItem(db: Db, id: number) {
-  const { rows } = await db.query<StatusFields & { sku: string; slug: string; title: string; product_model_id: number }>(
-    'select sku, slug, title, product_model_id, status, published_at, sold_at from items where id = $1 and deleted_at is null for update',
+  const { rows } = await db.query<StatusFields & { sku: string; slug: string; title: string; product_model_id: number; quantity: number }>(
+    'select sku, slug, title, product_model_id, quantity, status, published_at, sold_at from items where id = $1 and deleted_at is null for update',
     [id],
   );
   if (!rows[0]) throw notFound('cây đàn này');
@@ -217,6 +218,26 @@ export async function changeItemStatus(id: number, body: unknown): Promise<ItemD
     await db.query(
       'update items set status = $2, published_at = $3, sold_at = $4, updated_at = now() where id = $1',
       [id, state.status, state.published_at, state.sold_at],
+    );
+    return (await findItem(db, { id }))!;
+  });
+}
+
+/**
+ * Bán một cây. Còn nhiều cây thì trừ một và để hàng tiếp tục bán (kể cả khi đang
+ * giữ chỗ: cây được giữ là cây vừa bán). Cây cuối cùng thì chuyển sang đã bán.
+ */
+export async function sellOne(id: number): Promise<ItemDetail> {
+  return withTransaction(async (db) => {
+    const item = await lockItem(db, id);
+    if (item.status !== 'AVAILABLE' && item.status !== 'RESERVED') {
+      throw conflict('NOT_ON_SALE', 'Chỉ bán được cây đang bán hoặc đang giữ chỗ.');
+    }
+    const last = item.quantity === 1;
+    const state = statusChange(item, last ? 'SOLD' : 'AVAILABLE');
+    await db.query(
+      'update items set quantity = $2, status = $3, published_at = $4, sold_at = $5, updated_at = now() where id = $1',
+      [id, last ? 1 : item.quantity - 1, state.status, state.published_at, state.sold_at],
     );
     return (await findItem(db, { id }))!;
   });

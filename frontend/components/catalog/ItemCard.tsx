@@ -7,6 +7,9 @@ export function ItemCard({ item, imageHeight = 224 }: { item: ItemCardType; imag
   const weight = formatWeight(item.weightGrams);
   const off = discountPercent(item.priceVnd, item.compareAtPriceVnd);
   const sold = item.status === 'SOLD';
+  const note = sold
+    ? 'Đã bán — xem cây tương tự'
+    : [item.quantity > 1 && `Còn ${item.quantity} cây`, item.acceptsOffers && 'Nhận trả giá'].filter(Boolean).join(' · ');
   const facts = [item.yearMade, weight, item.madeIn].filter(Boolean);
 
   return (
@@ -51,9 +54,7 @@ export function ItemCard({ item, imageHeight = 224 }: { item: ItemCardType; imag
               <span className="price-was">{formatVnd(item.compareAtPriceVnd)}</span>
             )}
           </div>
-          {(sold || item.acceptsOffers) && (
-            <span className="item-note">{sold ? 'Đã bán — xem cây tương tự' : 'Nhận trả giá'}</span>
-          )}
+          {note && <span className="item-note">{note}</span>}
         </div>
       </div>
     </Link>

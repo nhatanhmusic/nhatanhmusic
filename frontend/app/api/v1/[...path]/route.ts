@@ -1,4 +1,4 @@
-import { changeItemStatus, deleteInspection, deleteItem, saveInspection, saveItem } from '@/lib/server/admin-items';
+import { changeItemStatus, deleteInspection, deleteItem, saveInspection, saveItem, sellOne } from '@/lib/server/admin-items';
 import {
   brandRows,
   categoryRows,
@@ -66,6 +66,7 @@ const ROUTES: Record<string, Handler> = {
   'PUT admin/items/:id': async (c) => saveItem(c.id(), await c.body()),
   'DELETE admin/items/:id': (c) => deleteItem(c.id()),
   'PUT admin/items/:id/status': async (c) => changeItemStatus(c.id(), await c.body()),
+  'POST admin/items/:id/sell': (c) => sellOne(c.id()),
   'PUT admin/items/:id/inspection': async (c) => saveInspection(c.id(), await c.body()),
   'DELETE admin/items/:id/inspection': (c) => deleteInspection(c.id()),
   'POST admin/items/:id/photos/presign': async (c) => presignPhoto(c.id(), ((await c.body()) ?? {}) as PresignInput),

@@ -66,7 +66,6 @@ export default function AdminInventoryPage() {
   async function changeStatus(item: ItemCard, to: ItemStatus) {
     const token = readToken();
     if (!token) return;
-    if (to === 'SOLD' && !confirm(`Đánh dấu "${item.title}" đã bán? Cây này sẽ không còn trong danh sách trên web.`)) return;
     try {
       await adminApi.changeStatus(token, item.id, to);
       load();
@@ -75,10 +74,26 @@ export default function AdminInventoryPage() {
     }
   }
 
+  async function sellOne(item: ItemCard) {
+    const token = readToken();
+    if (!token) return;
+    const question =
+      item.quantity > 1
+        ? `Đã bán 1 cây "${item.title}"? Trong kho sẽ còn ${item.quantity - 1} cây${item.status === 'RESERVED' ? ', hiện lại trên web' : ''}.`
+        : `Đánh dấu "${item.title}" đã bán? Cây này sẽ không còn trong danh sách trên web.`;
+    if (!confirm(question)) return;
+    try {
+      await adminApi.sellOne(token, item.id);
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không ghi được là đã bán.');
+    }
+  }
+
   return (
     <AdminShell
       title="Kho đàn"
-      subtitle={status === 'ALL' && !q ? `${total} cây trong kho` : `${total} cây khớp`}
+      subtitle={status === 'ALL' && !q ? `${total} mẫu trong kho` : `${total} mẫu khớp`}
       actions={
         <Link href="/admin/dan/moi" className="btn btn-sm">
           + Thêm sản phẩm
@@ -141,7 +156,9 @@ export default function AdminInventoryPage() {
                 </td>
                 <td>
                   <Link href={`/admin/dan/${item.id}`}>{item.title}</Link>
-                  <div className="field-hint">{item.sku}</div>
+                  <div className="field-hint">
+                    {item.sku} · Số lượng {item.status === 'SOLD' ? 0 : item.quantity}
+                  </div>
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>{item.brandName ?? '—'}</td>
                 <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatVnd(item.priceVnd)}</td>
@@ -164,9 +181,9 @@ export default function AdminInventoryPage() {
                       type="button"
                       className="pill"
                       style={{ marginRight: 8 }}
-                      onClick={() => changeStatus(item, 'SOLD')}
+                      onClick={() => sellOne(item)}
                     >
-                      Đánh dấu đã bán
+                      {item.quantity > 1 ? 'Bán 1 cây' : 'Đánh dấu đã bán'}
                     </button>
                   )}
                   <Link href={`/admin/dan/${item.id}`} className="pill">
@@ -180,7 +197,7 @@ export default function AdminInventoryPage() {
         {items.length < total && (
           <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 'var(--sp-5)' }}>
             <button type="button" className="btn btn-alt btn-sm" onClick={loadMore}>
-              Xem thêm {total - items.length} cây
+              Xem thêm {total - items.length} mẫu
             </button>
           </div>
         )}

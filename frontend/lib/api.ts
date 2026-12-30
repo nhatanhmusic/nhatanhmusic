@@ -116,6 +116,10 @@ export const adminApi = {
       body: JSON.stringify(body),
     });
   },
+  /** Bán một cây: trừ số lượng, hết thì chuyển sang đã bán. */
+  sellOne(token: string, id: number) {
+    return request<ItemDetail>(`/admin/items/${id}/sell`, { token, method: 'POST' });
+  },
   changeStatus(token: string, id: number, status: string) {
     return request<ItemDetail>(`/admin/items/${id}/status`, {
       token,

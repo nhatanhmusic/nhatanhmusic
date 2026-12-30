@@ -8,6 +8,7 @@ import {
   InspectionChecklist,
   ItemFactsBar,
   SpecTable,
+  shownSerial,
 } from '@/components/catalog/ItemDetailParts';
 import { SectionHeading, SiteFooter, SiteHeader, TrustStrip, UtilityBar } from '@/components/ui/SiteChrome';
 import { formatWeight } from '@/lib/format';
@@ -64,6 +65,7 @@ export default async function ItemDetailPage({ params }: Props) {
     getSettings(),
   ]);
   const text = settings.product_page;
+  const serial = shownSerial(item);
 
   // schema.org/Product — mục 10
   const jsonLd = {
@@ -72,7 +74,7 @@ export default async function ItemDetailPage({ params }: Props) {
     name: item.card.title,
     description: item.summary ?? item.modelDescription ?? undefined,
     sku: item.card.sku,
-    ...(item.serialNo ? { serialNumber: item.serialNo } : {}),
+    ...(serial ? { serialNumber: serial } : {}),
     ...(item.card.brandName ? { brand: { '@type': 'Brand', name: item.card.brandName } } : {}),
     image: item.photos.map((p) => p.url),
     ...(item.card.weightGrams
@@ -140,7 +142,7 @@ export default async function ItemDetailPage({ params }: Props) {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <Gallery photos={item.photos} title={item.card.title} serialNo={item.serialNo} />
+          <Gallery photos={item.photos} title={item.card.title} serialNo={serial} />
           <ItemFactsBar item={item} />
         </div>
 

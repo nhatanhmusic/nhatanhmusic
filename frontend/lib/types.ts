@@ -50,6 +50,8 @@ export interface ItemCard {
   madeIn?: string | null;
   priceVnd: number;
   compareAtPriceVnd?: number | null;
+  /** Số cây còn lại, luôn từ 1. Hết hàng thì trạng thái là SOLD. */
+  quantity: number;
   status: ItemStatus;
   statusLabel: string;
   acceptsOffers: boolean;

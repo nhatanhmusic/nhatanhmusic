@@ -37,7 +37,7 @@ const FROM = `
 
 const CARD_COLUMNS = `
   i.id, i.slug, i.sku, i.title, i.weight_grams, i.year_made, i.made_in,
-  i.price_vnd, i.compare_at_price_vnd, i.status, i.accepts_offers, i.published_at,
+  i.price_vnd, i.compare_at_price_vnd, i.quantity, i.status, i.accepts_offers, i.published_at,
   b.name as brand_name, c.name as category_name, c.slug as category_slug,
   (select p.r2_key from item_photos p where p.item_id = i.id
     order by (p.kind = 'MAIN') desc, p.sort_order, p.id limit 1) as main_key`;
@@ -52,6 +52,7 @@ interface CardRow {
   made_in: string | null;
   price_vnd: number;
   compare_at_price_vnd: number | null;
+  quantity: number;
   status: ItemStatus;
   accepts_offers: boolean;
   published_at: Date | null;
@@ -75,6 +76,7 @@ function toCard(r: CardRow): ItemCard {
     madeIn: r.made_in,
     priceVnd: r.price_vnd,
     compareAtPriceVnd: r.compare_at_price_vnd,
+    quantity: r.quantity,
     status: r.status,
     statusLabel: STATUS_LABEL[r.status],
     acceptsOffers: r.accepts_offers,
